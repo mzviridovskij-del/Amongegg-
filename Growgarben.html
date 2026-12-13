@@ -1,307 +1,813 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Grow a Garden: Мой Сад</title>
-  <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body {
-      margin: 0; padding: 14px; min-height: 100vh;
-      background: linear-gradient(180deg, #81d4fa 0%, #e1f5fe 30%, #aed581 30%, #7cb342 100%);
-      color: #263238; display: flex; flex-direction: column; align-items: center;
-    }
-    header {
-      width: 100%; max-width: 820px; background: rgba(255,255,255,0.95);
-      padding: 12px 18px; border-radius: 16px; display: flex;
-      justify-content: space-between; align-items: center;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.12); margin-bottom: 12px;
-    }
-    h1 { margin: 0; font-size: 21px; color: #2e7d32; }
-    .music-btn {
-      background: #fff3e0; border: 2px solid #ffb74d; color: #e65100;
-      padding: 8px 12px; border-radius: 10px; font-weight: bold; cursor: pointer;
-    }
-    .music-btn.playing { background: #ffe0b2; box-shadow: 0 0 10px rgba(255,152,0,0.5); }
-    .panel {
-      width: 100%; max-width: 820px; background: rgba(255,255,255,0.95);
-      padding: 16px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.1);
-      margin-bottom: 14px;
-    }
-    .stats {
-      display: flex; flex-wrap: wrap; justify-content: space-between;
-      align-items: center; gap: 10px; font-weight: 700; font-size: 16px;
-      padding-bottom: 12px; border-bottom: 2px dashed #e0e0e0;
-    }
-    .badge { background: #f1f8e9; padding: 6px 12px; border-radius: 10px; border: 1px solid #c5e1a5; }
-    .sell-btn {
-      background: linear-gradient(90deg, #ffb300, #fb8c00); color: #fff;
-      border: none; padding: 9px 16px; border-radius: 10px; font-weight: 700; cursor: pointer;
-    }
-    .seeds-title { font-size: 13px; font-weight: 700; color: #558b2f; margin: 10px 0 6px; }
-    .seeds-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 8px;
-    }
-    .seed-card {
-      border: 2px solid #cfd8dc; border-radius: 12px; padding: 8px;
-      text-align: center; cursor: pointer; background: #fafafa; transition: 0.15s;
-    }
-    .seed-card.active { border-color: #2e7d32; background: #e8f5e9; transform: translateY(-2px); }
-    .seed-emoji { font-size: 26px; display: block; }
-    .seed-name { font-size: 13px; font-weight: 700; display: block; }
-    .seed-cost { font-size: 11px; color: #558b2f; font-weight: 600; }
-    .upgrades {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
-      padding-top: 10px; border-top: 2px dashed #e0e0e0;
-    }
-    .upg-btn {
-      flex: 1; min-width: 180px; padding: 10px; border: none; border-radius: 10px;
-      background: #1976d2; color: #fff; font-weight: 700; cursor: pointer;
-    }
-    .upg-btn:disabled { background: #b0bec5; cursor: not-allowed; }
-    .log {
-      margin-top: 10px; font-size: 13px; font-weight: 600; background: #f5f5f5;
-      padding: 8px 12px; border-radius: 8px; border-left: 4px solid #4caf50;
-    }
-    .garden-box {
-      width: 100%; max-width: 820px; background: #8bc34a; padding: 16px;
-      border-radius: 20px; border: 6px solid #689f38;
-      box-shadow: inset 0 4px 12px rgba(0,0,0,0.15);
-    }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .plot {
-      aspect-ratio: 1 / 1; background: #795548; border-radius: 14px;
-      border: 4px solid #5d4037; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; cursor: pointer;
-      position: relative; user-select: none; transition: 0.15s;
-      box-shadow: inset 0 -6px 10px rgba(0,0,0,0.25);
-    }
-    .plot:hover { transform: scale(1.03); }
-    .plot.ready { background: #558b2f; border-color: #ffd54f; box-shadow: 0 0 15px rgba(255,213,79,0.7); }
-    .plot.gold { border-color: #ffca28; box-shadow: 0 0 20px #ffd54f; }
-    .plot.rainbow { border-color: #e040fb; box-shadow: 0 0 22px #ea80fc; }
-    .plot-emoji { font-size: 40px; transition: transform 0.2s; }
-    .plot.giant .plot-emoji { transform: scale(1.3); }
-    .plot-status {
-      font-size: 11px; font-weight: 700; color: #fff; margin-top: 5px;
-      background: rgba(0,0,0,0.55); padding: 2px 8px; border-radius: 8px;
-    }
-    .mut-badge {
-      position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 800;
-      padding: 2px 6px; border-radius: 6px; background: #fff; color: #333;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Grow a Garden — Перерождения и Сохранение</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body { overflow: hidden; background: #2d5a27; font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Верхняя панель */
+  #top-bar {
+    position: fixed; top: 8px; left: 8px; right: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; z-index: 10; gap: 6px; flex-wrap: wrap;
+  }
+  .stat-box {
+    background: rgba(20, 35, 20, 0.88); border: 2px solid #68b856;
+    border-radius: 12px; padding: 5px 10px; font-size: 13px; font-weight: bold;
+    display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+  }
+  .stat-box.rebirth-stat { border-color: #ff70a6; color: #ffd6e7; }
+
+  /* Панель инструментов снизу */
+  #bottom-bar {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; background: rgba(20, 35, 20, 0.92);
+    padding: 6px 10px; border-radius: 16px; border: 2px solid #8cd979;
+    z-index: 10; max-width: 96vw; overflow-x: auto;
+  }
+  .tool-btn {
+    background: #365e32; border: 2px solid #598c53; border-radius: 10px;
+    color: #fff; padding: 6px 10px; font-size: 12px; font-weight: bold;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    min-width: 62px; transition: 0.15s;
+  }
+  .tool-btn.active { background: #59a848; border-color: #ffe66d; transform: translateY(-3px); }
+  .tool-btn span.icon { font-size: 18px; margin-bottom: 2px; }
+
+  /* Кнопки меню справа */
+  #side-btns {
+    position: fixed; right: 10px; top: 64px;
+    display: flex; flex-direction: column; gap: 8px; z-index: 10;
+  }
+  .menu-btn {
+    background: #d97724; border: 2px solid #ffd166; border-radius: 12px;
+    color: #fff; padding: 8px 12px; font-size: 13px; font-weight: bold;
+    cursor: pointer; box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+  }
+  .menu-btn.pets { background: #8a4fff; border-color: #d4bfff; }
+  .menu-btn.sell { background: #2a9d8f; border-color: #9bf6ff; }
+  .menu-btn.rebirth { background: #d62828; border-color: #ffccd5; }
+
+  /* Модальные окна */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+    z-index: 50; justify-content: center; align-items: center; padding: 12px;
+  }
+  .modal-content {
+    background: #1e331c; border: 3px solid #7ec86b; border-radius: 18px;
+    width: 100%; max-width: 520px; max-height: 82vh; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    padding: 12px 16px; background: #2c4c29; display: flex;
+    justify-content: space-between; align-items: center; border-bottom: 2px solid #598c53;
+  }
+  .modal-header h2 { font-size: 17px; }
+  .close-btn {
+    background: #e63946; border: none; color: #fff; width: 28px; height: 28px;
+    border-radius: 50%; font-weight: bold; cursor: pointer; font-size: 15px;
+  }
+  .modal-body {
+    padding: 12px; overflow-y: auto; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px;
+  }
+  .rebirth-panel {
+    padding: 18px; display: flex; flex-direction: column; gap: 12px; text-align: center;
+  }
+  .card {
+    background: #2b4728; border: 2px solid #4c7a47; border-radius: 12px;
+    padding: 8px; text-align: center; display: flex; flex-direction: column;
+    justify-content: space-between; gap: 4px;
+  }
+  .card .emoji { font-size: 28px; }
+  .card .title { font-size: 13px; font-weight: bold; }
+  .card .desc { font-size: 11px; color: #cde8c8; }
+  .card .badge {
+    font-size: 10px; background: #e09f3e; color: #1a1a1a;
+    padding: 2px 6px; border-radius: 6px; font-weight: bold; display: inline-block;
+  }
+  .buy-btn {
+    background: #4ea83e; border: none; color: #fff; padding: 8px;
+    border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; margin-top: 4px;
+  }
+  .buy-btn:disabled { background: #555; color: #999; cursor: not-allowed; }
+  .buy-btn.equipped { background: #3a86ff; }
+  .buy-btn.danger { background: #9b2226; margin-top: 10px; }
+
+  #toast {
+    position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.88); border: 1px solid #ffd166; color: #ffd166;
+    padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 40;
+  }
+</style>
 </head>
 <body>
-  <header>
-    <h1>🌱 Grow a Garden</h1>
-    <button class="music-btn" id="musicBtn" onclick="toggleMusic()">🎵 Музыка: Выкл</button>
-  </header>
-  <div class="panel">
-    <div class="stats">
-      <div class="badge">💰 Монеты: <span id="money">50</span></div>
-      <div class="badge">🧺 Рюкзак: <span id="invCount">0</span> шт. (<span id="invVal">0</span>💰)</div>
-      <button class="sell-btn" onclick="sellAll()">💰 Продать всё</button>
+
+<canvas id="game"></canvas>
+
+<div id="top-bar">
+  <div class="stat-box">💰 <span id="coins">20</span></div>
+  <div class="stat-box rebirth-stat">🔄 <span id="rebirth-info">0 (x1.0)</span></div>
+  <div class="stat-box">🌱 <span id="selected-seed-name">Морковь (2)</span></div>
+  <div class="stat-box" id="weather-box">☀️ Солнечно | 🌅 День</div>
+</div>
+
+<div id="toast">Уведомление</div>
+
+<div id="side-btns">
+  <button class="menu-btn" onclick="openModal('shop-modal')">🛒 Семена (30)</button>
+  <button class="menu-btn pets" onclick="openModal('pet-modal')">🐾 Питомцы</button>
+  <button class="menu-btn sell" onclick="sellAll()">🧺 Продать всё (<span id="bag-count">0</span>)</button>
+  <button class="menu-btn rebirth" onclick="openModal('rebirth-modal')">🔄 Перерождение</button>
+</div>
+
+<div id="bottom-bar">
+  <button class="tool-btn active" id="tool-plant" onclick="selectTool('plant')">
+    <span class="icon">🌱</span><span>Сажать</span>
+  </button>
+  <button class="tool-btn" id="tool-water" onclick="selectTool('water')">
+    <span class="icon">💧</span><span>Лейка</span>
+  </button>
+  <button class="tool-btn" id="tool-harvest" onclick="selectTool('harvest')">
+    <span class="icon">🧺</span><span>Собрать</span>
+  </button>
+  <button class="tool-btn" id="tool-shovel" onclick="selectTool('shovel')">
+    <span class="icon">🪓</span><span>Лопата</span>
+  </button>
+  <button class="tool-btn" id="tool-plot" onclick="selectTool('plot')">
+    <span class="icon">🟫</span><span>+Грядка (15💰)</span>
+  </button>
+</div>
+
+<!-- Магазин семян -->
+<div class="modal" id="shop-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>🛒 Магазин семян (30 видов)</h2>
+      <button class="close-btn" onclick="closeModal('shop-modal')">✕</button>
     </div>
+    <div class="modal-body" id="shop-list"></div>
+  </div>
+</div>
 
-    <div class="seeds-title">🏪 Магазин семян (выбери и нажми на грядку):</div>
-    <div class="seeds-grid" id="seedsGrid"></div>
-
-    <div class="upgrades">
-      <button class="upg-btn" id="expandBtn" onclick="expandGarden()">➕ Расширить сад (80💰)</button>
-      <button class="upg-btn" id="sprinklerBtn" onclick="buySprinkler()">🚿 Купить разбрызгиватель (250💰)</button>
+<!-- Магазин питомцев -->
+<div class="modal" id="pet-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>🐾 Зоомагазин (Питомцы)</h2>
+      <button class="close-btn" onclick="closeModal('pet-modal')">✕</button>
     </div>
-
-    <div class="log" id="log">Выбери семена и кликни по грядке. Созревший урожай собирается одним нажатием!</div>
+    <div class="modal-body" id="pet-list"></div>
   </div>
+</div>
 
-  <div class="garden-box">
-    <div class="grid" id="grid"></div>
+<!-- Окно перерождения -->
+<div class="modal" id="rebirth-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>🔄 Перерождение (Rebirth)</h2>
+      <button class="close-btn" onclick="closeModal('rebirth-modal')">✕</button>
+    </div>
+    <div class="rebirth-panel" id="rebirth-content"></div>
   </div>
+</div>
 
-  <script>
-    const SEEDS = {
-      carrot:     { name: 'Морковь',    emoji: '🥕', sprout: '🌱', cost: 10,  sell: 22,   time: 5 },
-      strawberry: { name: 'Клубника',   emoji: '🍓', sprout: '🌿', cost: 30,  sell: 68,   time: 8 },
-      blueberry:  { name: 'Черника',    emoji: '🫐', sprout: '🌿', cost: 75,  sell: 170,  time: 11 },
-      corn:       { name: 'Кукуруза',   emoji: '🌽', sprout: '🌱', cost: 150, sell: 350,  time: 14 },
-      watermelon: { name: 'Арбуз',      emoji: '🍉', sprout: '🍀', cost: 320, sell: 760,  time: 18 },
-      dragon:     { name: 'Драгонфрут', emoji: '🐉', sprout: '✨', cost: 700, sell: 1750, time: 24 }
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const SAVE_KEY = 'grow_a_garden_save_v1';
+
+// 30 растений
+const PLANTS = [
+  { id: 'carrot', name: 'Морковь', icon: '🥕', cost: 4, sell: 7, time: 6, multi: false },
+  { id: 'wheat', name: 'Пшеница', icon: '🌾', cost: 5, sell: 9, time: 7, multi: false },
+  { id: 'potato', name: 'Картошка', icon: '🥔', cost: 7, sell: 12, time: 8, multi: false },
+  { id: 'radish', name: 'Редис', icon: '🌰', cost: 8, sell: 14, time: 7, multi: false },
+  { id: 'onion', name: 'Лук', icon: '🧅', cost: 10, sell: 17, time: 9, multi: false },
+  { id: 'garlic', name: 'Чеснок', icon: '🧄', cost: 12, sell: 20, time: 10, multi: false },
+  { id: 'cabbage', name: 'Капуста', icon: '🥬', cost: 15, sell: 25, time: 11, multi: false },
+  { id: 'corn', name: 'Кукуруза', icon: '🌽', cost: 18, sell: 30, time: 12, multi: false },
+  { id: 'tomato', name: 'Помидор', icon: '🍅', cost: 22, sell: 11, time: 10, multi: true },
+  { id: 'cucumber', name: 'Огурец', icon: '🥒', cost: 25, sell: 12, time: 11, multi: true },
+  { id: 'pepper', name: 'Перец', icon: '🫑', cost: 28, sell: 14, time: 12, multi: true },
+  { id: 'eggplant', name: 'Баклажан', icon: '🍆', cost: 32, sell: 16, time: 13, multi: true },
+  { id: 'strawberry', name: 'Клубника', icon: '🍓', cost: 38, sell: 18, time: 12, multi: true },
+  { id: 'blueberry', name: 'Черника', icon: '🫐', cost: 45, sell: 21, time: 13, multi: true },
+  { id: 'raspberry', name: 'Малина', icon: '🍇', cost: 52, sell: 24, time: 14, multi: true },
+  { id: 'pumpkin', name: 'Тыква', icon: '🎃', cost: 40, sell: 68, time: 16, multi: false },
+  { id: 'watermelon', name: 'Арбуз', icon: '🍉', cost: 55, sell: 92, time: 18, multi: false },
+  { id: 'melon', name: 'Дыня', icon: '🍈', cost: 65, sell: 108, time: 19, multi: false },
+  { id: 'sunflower', name: 'Подсолнух', icon: '🌻', cost: 75, sell: 125, time: 20, multi: false },
+  { id: 'apple', name: 'Яблоня', icon: '🍎', cost: 90, sell: 35, time: 15, multi: true },
+  { id: 'pear', name: 'Груша', icon: '🍐', cost: 110, sell: 42, time: 16, multi: true },
+  { id: 'cherry', name: 'Вишня', icon: '🍒', cost: 130, sell: 48, time: 16, multi: true },
+  { id: 'peach', name: 'Персик', icon: '🍑', cost: 150, sell: 55, time: 17, multi: true },
+  { id: 'orange', name: 'Апельсин', icon: '🍊', cost: 180, sell: 65, time: 18, multi: true },
+  { id: 'lemon', name: 'Лимон', icon: '🍋', cost: 210, sell: 75, time: 18, multi: true },
+  { id: 'banana', name: 'Банан', icon: '🍌', cost: 250, sell: 88, time: 19, multi: true },
+  { id: 'pineapple', name: 'Ананас', icon: '🍍', cost: 220, sell: 350, time: 24, multi: false },
+  { id: 'coconut', name: 'Кокос', icon: '🥥', cost: 300, sell: 105, time: 20, multi: true },
+  { id: 'mango', name: 'Манго', icon: '🥭', cost: 360, sell: 125, time: 21, multi: true },
+  { id: 'dragonfruit', name: 'Драгонфрут', icon: '🐉', cost: 500, sell: 170, time: 23, multi: true }
+];
+
+// 8 питомцев
+const PETS = [
+  { id: 'dog', name: 'Щенок', icon: '🐶', cost: 60, desc: '+10% к цене продажи', bonusType: 'sell', bonusVal: 0.10 },
+  { id: 'cat', name: 'Котёнок', icon: '🐱', cost: 120, desc: '+15% скорость роста', bonusType: 'speed', bonusVal: 0.15 },
+  { id: 'rabbit', name: 'Кролик', icon: '🐰', cost: 200, desc: '+20% к цене продажи', bonusType: 'sell', bonusVal: 0.20 },
+  { id: 'bee', name: 'Пчёлка', icon: '🐝', cost: 320, desc: 'Авто-полив каждые 8 сек', bonusType: 'water', bonusVal: 8 },
+  { id: 'fox', name: 'Лисёнок', icon: '🦊', cost: 480, desc: '+30% скорость роста', bonusType: 'speed', bonusVal: 0.30 },
+  { id: 'owl', name: 'Сова', icon: '🦉', cost: 650, desc: '+35% к цене продажи', bonusType: 'sell', bonusVal: 0.35 },
+  { id: 'dragon', name: 'Дракончик', icon: '🐲', cost: 950, desc: '+50% скорость роста', bonusType: 'speed', bonusVal: 0.50 },
+  { id: 'unicorn', name: 'Единорог', icon: '🦄', cost: 1500, desc: '+50% цена и авто-полив', bonusType: 'all', bonusVal: 0.50 }
+];
+
+let state = {
+  coins: 20,
+  rebirths: 0,
+  selectedTool: 'plant',
+  selectedSeed: 'carrot',
+  seeds: { carrot: 2 },
+  bag: [],
+  ownedPets: [],
+  activePet: null,
+  plotCost: 15,
+  worldSize: 2400,
+  player: { x: 1200, y: 1200, targetX: 1200, targetY: 1200, speed: 240 },
+  petPos: { x: 1160, y: 1200 },
+  camera: { x: 0, y: 0 },
+  plots: [],
+  decor: [],
+  timeOfDay: 0.25,
+  weather: 'sunny',
+  weatherTimer: 45,
+  beeTimer: 0
+};
+
+function createDefaultPlots() {
+  const arr = [];
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 3; c++) {
+      arr.push({
+        x: 1110 + c * 90,
+        y: 1130 + r * 90,
+        w: 76, h: 76,
+        plantId: null,
+        growth: 0,
+        watered: false,
+        harvests: 0
+      });
+    }
+  }
+  return arr;
+}
+
+function generateDecor() {
+  const arr = [];
+  const decorIcons = ['🌲', '🌳', '🪨', '🌼', '🌷', '🍄', '🌿'];
+  for (let i = 0; i < 140; i++) {
+    let dx = 80 + Math.random() * (state.worldSize - 160);
+    let dy = 80 + Math.random() * (state.worldSize - 160);
+    if (Math.hypot(dx - 1200, dy - 1200) > 260) {
+      arr.push({
+        x: dx, y: dy,
+        icon: decorIcons[Math.floor(Math.random() * decorIcons.length)],
+        size: 24 + Math.random() * 16
+      });
+    }
+  }
+  return arr;
+}
+
+// Сохранение прогресса в память браузера
+function saveGame() {
+  try {
+    const dataToSave = {
+      coins: state.coins,
+      rebirths: state.rebirths,
+      selectedSeed: state.selectedSeed,
+      seeds: state.seeds,
+      bag: state.bag,
+      ownedPets: state.ownedPets,
+      activePet: state.activePet,
+      plotCost: state.plotCost,
+      plots: state.plots,
+      timeOfDay: state.timeOfDay
     };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(dataToSave));
+  } catch (e) {}
+}
 
-    let money = 50;
-    let backpack = [];
-    let selectedSeed = 'carrot';
-    let expandCost = 80;
-    let hasSprinkler = false;
-    let plots = Array.from({ length: 4 }, () => ({ crop: null, progress: 0, mutation: null }));
-
-    function log(text) { document.getElementById('log').textContent = text; }
-
-    function renderSeeds() {
-      const box = document.getElementById('seedsGrid');
-      box.innerHTML = '';
-      Object.entries(SEEDS).forEach(([key, s]) => {
-        const div = document.createElement('div');
-        div.className = `seed-card ${selectedSeed === key ? 'active' : ''}`;
-        div.onclick = () => { selectedSeed = key; renderSeeds(); log(`Выбраны семена: ${s.name}`); };
-        div.innerHTML = `<span class="seed-emoji">${s.emoji}</span><span class="seed-name">${s.name}</span><span class="seed-cost">${s.cost}💰 → ${s.sell}💰</span>`;
-        box.appendChild(div);
-      });
+// Загрузка сохранения
+function loadGame() {
+  state.decor = generateDecor();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      state.coins = saved.coins ?? 20;
+      state.rebirths = saved.rebirths ?? 0;
+      state.selectedSeed = saved.selectedSeed ?? 'carrot';
+      state.seeds = saved.seeds ?? { carrot: 2 };
+      state.bag = saved.bag ?? [];
+      state.ownedPets = saved.ownedPets ?? [];
+      state.activePet = saved.activePet ?? null;
+      state.plotCost = saved.plotCost ?? 15;
+      state.plots = (saved.plots && saved.plots.length > 0) ? saved.plots : createDefaultPlots();
+      state.timeOfDay = saved.timeOfDay ?? 0.25;
+      showToast('💾 Прогресс загружен!');
+      return;
     }
-    function rollMutation() {
-      const r = Math.random();
-      if (r < 0.05) return { type: 'rainbow', label: '🌈 Радуга x5', mult: 5 };
-      if (r < 0.15) return { type: 'gold',    label: '✨ Золото x3', mult: 3 };
-      if (r < 0.30) return { type: 'giant',   label: '🐘 Гигант x2', mult: 2 };
-      return null;
-    }
+  } catch (e) {}
+  state.plots = createDefaultPlots();
+}
 
-    function onPlotClick(idx) {
-      const p = plots[idx];
-      if (p.crop) {
-        const s = SEEDS[p.crop];
-        if (p.progress >= s.time) {
-          const mult = p.mutation ? p.mutation.mult : 1;
-          const finalPrice = s.sell * mult;
-          const title = p.mutation ? `${s.name} (${p.mutation.label})` : s.name;
-          backpack.push({ name: title, price: finalPrice });
-          plots[idx] = { crop: null, progress: 0, mutation: null };
-          log(`Собрано: ${title} за ${finalPrice}💰!`);
-          updateUI();
-        } else {
-          log(`${s.name} ещё растёт (${Math.floor((p.progress / s.time) * 100)}%)...`);
-        }
-        return;
-      }
+// Стоимость и множитель перерождения
+function getRebirthCost() {
+  return Math.round(1000 * Math.pow(2.5, state.rebirths));
+}
 
-      const seed = SEEDS[selectedSeed];
-      if (money < seed.cost) {
-        log(`Недостаточно монет! Нужно ${seed.cost}💰.`);
-        return;
-      }
-      money -= seed.cost;
-      const mut = rollMutation();
-      plots[idx] = { crop: selectedSeed, progress: 0, mutation: mut };
-      log(mut ? `🎉 Посажено: ${seed.name} с мутацией ${mut.label}!` : `Посажено: ${seed.name}.`);
-      updateUI();
-    }
+function getRebirthMultiplier() {
+  return 1 + state.rebirths * 0.5;
+}
 
-    function sellAll() {
-      if (!backpack.length) { log('Рюкзак пуст!'); return; }
-      const total = backpack.reduce((sum, item) => sum + item.price, 0);
-      money += total;
-      const count = backpack.length;
-      backpack = [];
-      log(`Продано ${count} шт. урожая на сумму ${total}💰!`);
-      updateUI();
-    }
+function renderRebirth() {
+  const cost = getRebirthCost();
+  const curMult = getRebirthMultiplier().toFixed(1);
+  const nextMult = (getRebirthMultiplier() + 0.5).toFixed(1);
+  const box = document.getElementById('rebirth-content');
 
-    function expandGarden() {
-      if (plots.length >= 20 || money < expandCost) {
-        if (plots.length < 20) log(`Нужно ${expandCost}💰 для расширения сада.`);
-        return;
-      }
-      money -= expandCost;
-      expandCost = Math.round(expandCost * 1.45);
-      plots.push({ crop: null, progress: 0, mutation: null });
-      const btn = document.getElementById('expandBtn');
-      if (plots.length >= 20) {
-        btn.textContent = '✅ Макс. грядок (20)';
-        btn.disabled = true;
-      } else {
-        btn.textContent = `➕ Расширить сад (${expandCost}💰)`;
-      }
-      log(`Сад расширен! Теперь грядок: ${plots.length}.`);
-      updateUI();
-    }
-    function buySprinkler() {
-      if (hasSprinkler || money < 250) {
-        if (!hasSprinkler) log('Нужно 250💰 для покупки разбрызгивателя.');
-        return;
-      }
-      money -= 250;
-      hasSprinkler = true;
-      const btn = document.getElementById('sprinklerBtn');
-      btn.textContent = '🚿 Разбрызгиватель активен';
-      btn.disabled = true;
-      log('Разбрызгиватель установлен! Весь сад растёт в 2 раза быстрее!');
-      updateUI();
-    }
+  box.innerHTML = `
+    <div style="font-size: 38px;">🔄✨</div>
+    <div><strong>Текущие перерождения:</strong> ${state.rebirths}</div>
+    <div><strong>Текущий бонус дохода:</strong> x${curMult}</div>
+    <div style="color: #9bf6ff;"><strong>После перерождения:</strong> x${nextMult} ко всем продажам!</div>
+    <div class="desc" style="margin-top: 4px;">
+      При перерождении сбрасываются монеты, семена и грядки (вы получите 20💰 и 6 стартовых грядок), но <strong>все купленные питомцы останутся с вами!</strong>
+    </div>
+    <button class="buy-btn" style="font-size: 14px; padding: 10px; background: #d62828;"
+      ${state.coins < cost ? 'disabled' : ''} onclick="doRebirth()">
+      🔄 Переродиться за ${cost}💰
+    </button>
+    <button class="buy-btn danger" onclick="hardReset()">
+      🗑️ Сбросить весь прогресс
+    </button>
+  `;
+}
 
-    function updateUI() {
-      document.getElementById('money').textContent = money;
-      document.getElementById('invCount').textContent = backpack.length;
-      document.getElementById('invVal').textContent = backpack.reduce((s, i) => s + i.price, 0);
+function doRebirth() {
+  const cost = getRebirthCost();
+  if (state.coins < cost) return;
 
-      const grid = document.getElementById('grid');
-      grid.innerHTML = '';
-      plots.forEach((p, idx) => {
-        const div = document.createElement('div');
-        div.className = 'plot';
-        div.onclick = () => onPlotClick(idx);
+  state.rebirths += 1;
+  state.coins = 20;
+  state.selectedSeed = 'carrot';
+  state.seeds = { carrot: 2 };
+  state.bag = [];
+  state.plotCost = 15;
+  state.plots = createDefaultPlots();
+  state.player.x = 1200;
+  state.player.y = 1200;
+  state.player.targetX = 1200;
+  state.player.targetY = 1200;
 
-        if (!p.crop) {
-          div.innerHTML = `<div class="plot-emoji" style="opacity:0.3">🌱</div><div class="plot-status">Посадить</div>`;
-        } else {
-          const s = SEEDS[p.crop];
-          const ready = p.progress >= s.time;
-          if (ready) div.classList.add('ready');
-          if (p.mutation) div.classList.add(p.mutation.type);
+  saveGame();
+  updateUI();
+  renderRebirth();
+  showToast(`🎉 Перерождение #${state.rebirths}! Доход теперь x${getRebirthMultiplier().toFixed(1)}!`);
+}
 
-          const pct = Math.min(100, Math.floor((p.progress / s.time) * 100));
-          const badge = p.mutation ? `<div class="mut-badge">${p.mutation.label}</div>` : '';
-          div.innerHTML = `${badge}<div class="plot-emoji">${ready ? s.emoji : s.sprout}</div><div class="plot-status">${ready ? 'Собрать!' : pct + '%'}</div>`;
-        }
-        grid.appendChild(div);
-      });
-    }
+function hardReset() {
+  if (confirm('Точно удалить весь прогресс и начать с нуля?')) {
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  }
+}
 
-    setInterval(() => {
-      let changed = false;
-      const speed = hasSprinkler ? 2 : 1;
-      plots.forEach(p => {
-        if (p.crop && p.progress < SEEDS[p.crop].time) {
-          p.progress += speed;
-          changed = true;
-        }
-      });
-      if (changed) updateUI();
-    }, 1000);
+function updateWeather(dt) {
+  state.weatherTimer -= dt;
+  if (state.weatherTimer <= 0) {
+    const weathers = ['sunny', 'sunny', 'rain', 'storm', 'snow'];
+    state.weather = weathers[Math.floor(Math.random() * weathers.length)];
+    state.weatherTimer = 35 + Math.random() * 35;
+    const names = { sunny: '☀️ Солнечно', rain: '🌧️ Дождь (авто-полив!)', storm: '⛈️ Гроза (рост x1.5!)', snow: '❄️ Снег' };
+    showToast('Погода: ' + names[state.weather]);
+  }
+  if (state.weather === 'rain' || state.weather === 'storm') {
+    state.plots.forEach(p => { if (p.plantId) p.watered = true; });
+  }
+}
 
-    let audioCtx = null, isPlaying = false, timer = null, step = 0;
-    const MELODY = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23, 440.00, 587.33, 440.00, 349.23];
+function updateDayNight(dt) {
+  state.timeOfDay = (state.timeOfDay + dt / 240) % 1;
+  const wNames = { sunny: '☀️ Солнечно', rain: '🌧️ Дождь', storm: '⛈️ Гроза', snow: '❄️ Снег' };
+  let period = '🌅 Утро';
+  if (state.timeOfDay >= 0.25 && state.timeOfDay < 0.65) period = '☀️ День';
+  else if (state.timeOfDay >= 0.65 && state.timeOfDay < 0.80) period = '🌇 Вечер';
+  else period = '🌙 Ночь';
 
-    function playNote() {
-      if (!isPlaying || !audioCtx) return;
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = MELODY[step % MELODY.length];
-      const now = audioCtx.currentTime;
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(now); osc.stop(now + 0.6);
-      step++;
-      timer = setTimeout(playNote, 380);
-    }
+  document.getElementById('weather-box').innerText = `${wNames[state.weather]} | ${period}`;
+}
 
-    function toggleMusic() {
-      const btn = document.getElementById('musicBtn');
-      if (!isPlaying) {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        isPlaying = true; btn.textContent = '🎵 Музыка: Вкл'; btn.classList.add('playing');
-        playNote();
-      } else {
-        isPlaying = false; clearTimeout(timer);
-        btn.textContent = '🎵 Музыка: Выкл'; btn.classList.remove('playing');
-      }
-    }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.opacity = 1;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.opacity = 0, 2200);
+}
 
-    renderSeeds();
+function selectTool(tool) {
+  state.selectedTool = tool;
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('tool-' + tool);
+  if (btn) btn.classList.add('active');
+}
+
+function updateUI() {
+  document.getElementById('coins').innerText = Math.floor(state.coins);
+  document.getElementById('rebirth-info').innerText = `${state.rebirths} (x${getRebirthMultiplier().toFixed(1)})`;
+  document.getElementById('bag-count').innerText = state.bag.length;
+  const p = PLANTS.find(x => x.id === state.selectedSeed) || PLANTS[0];
+  const count = state.seeds[state.selectedSeed] || 0;
+  document.getElementById('selected-seed-name').innerText = `${p.icon} ${p.name} (${count})`;
+  document.querySelector('#tool-plot span:last-child').innerText = `+Грядка (${state.plotCost}💰)`;
+}
+
+function openModal(id) {
+  document.getElementById(id).style.display = 'flex';
+  if (id === 'shop-modal') renderShop();
+  if (id === 'pet-modal') renderPets();
+  if (id === 'rebirth-modal') renderRebirth();
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function renderShop() {
+  const list = document.getElementById('shop-list');
+  list.innerHTML = '';
+  const mult = getRebirthMultiplier();
+  PLANTS.forEach(p => {
+    const owned = state.seeds[p.id] || 0;
+    const actualSell = Math.round(p.sell * mult);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="emoji">${p.icon}</div>
+      <div class="title">${p.name} (${owned})</div>
+      <div>${p.multi ? '<span class="badge">♻️ Многоразовый</span>' : '<span class="desc">Одноразовый</span>'}</div>
+      <div class="desc">Рост: ${p.time}с | Доход: ${actualSell}💰</div>
+      <button class="buy-btn" ${state.coins < p.cost ? 'disabled' : ''} onclick="buySeed('${p.id}')">
+        Купить (${p.cost}💰)
+      </button>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function buySeed(id) {
+  const p = PLANTS.find(x => x.id === id);
+  if (state.coins >= p.cost) {
+    state.coins -= p.cost;
+    state.seeds[id] = (state.seeds[id] || 0) + 1;
+    state.selectedSeed = id;
+    selectTool('plant');
     updateUI();
-  </script>
+    renderShop();
+    saveGame();
+    showToast(`Куплено: ${p.icon} ${p.name}`);
+  }
+}
+
+function renderPets() {
+  const list = document.getElementById('pet-list');
+  list.innerHTML = '';
+  PETS.forEach(pet => {
+    const isOwned = state.ownedPets.includes(pet.id);
+    const isActive = state.activePet === pet.id;
+    const card = document.createElement('div');
+    card.className = 'card';
+    let btnHtml = `<button class="buy-btn" ${state.coins < pet.cost ? 'disabled' : ''} onclick="buyPet('${pet.id}')">Купить (${pet.cost}💰)</button>`;
+    if (isOwned) {
+      btnHtml = `<button class="buy-btn ${isActive ? 'equipped' : ''}" onclick="equipPet('${pet.id}')">${isActive ? '✅ Гуляет с вами' : 'Выбрать'}</button>`;
+    }
+    card.innerHTML = `
+      <div class="emoji">${pet.icon}</div>
+      <div class="title">${pet.name}</div>
+      <div class="desc">${pet.desc}</div>
+      ${btnHtml}
+    `;
+    list.appendChild(card);
+  });
+}
+
+function buyPet(id) {
+  const pet = PETS.find(x => x.id === id);
+  if (state.coins >= pet.cost && !state.ownedPets.includes(id)) {
+    state.coins -= pet.cost;
+    state.ownedPets.push(id);
+    state.activePet = id;
+    updateUI();
+    renderPets();
+    saveGame();
+    showToast(`Новый питомец: ${pet.icon} ${pet.name}!`);
+  }
+}
+
+function equipPet(id) {
+  state.activePet = id;
+  renderPets();
+  saveGame();
+  showToast('Питомец выбран!');
+}
+
+function sellAll() {
+  if (state.bag.length === 0) {
+    showToast('Корзина пуста!');
+    return;
+  }
+  let total = 0;
+  state.bag.forEach(id => {
+    const p = PLANTS.find(x => x.id === id);
+    if (p) total += p.sell;
+  });
+
+  // Множитель перерождения
+  total *= getRebirthMultiplier();
+
+  // Бонус питомца к продаже
+  const pet = PETS.find(x => x.id === state.activePet);
+  if (pet && (pet.bonusType === 'sell' || pet.bonusType === 'all')) {
+    total *= (1 + pet.bonusVal);
+  }
+
+  total = Math.round(total);
+  state.coins += total;
+  const count = state.bag.length;
+  state.bag = [];
+  updateUI();
+  saveGame();
+  showToast(`Продано ${count} шт. за ${total}💰!`);
+}
+
+function interactPlot(plot) {
+  const tool = state.selectedTool;
+
+  if (tool === 'shovel') {
+    if (plot.plantId) {
+      const p = PLANTS.find(x => x.id === plot.plantId);
+      plot.plantId = null;
+      plot.growth = 0;
+      plot.watered = false;
+      plot.harvests = 0;
+      saveGame();
+      showToast(`🪓 Выкопано: ${p.name}`);
+    } else {
+      showToast('Грядка уже пустая');
+    }
+    return;
+  }
+
+  if (plot.plantId && plot.growth >= 1) {
+    const p = PLANTS.find(x => x.id === plot.plantId);
+    state.bag.push(p.id);
+    if (p.multi) {
+      plot.growth = 0.35;
+      plot.watered = false;
+      plot.harvests++;
+      showToast(`♻️ Собрано: ${p.icon} ${p.name} (растёт снова!)`);
+    } else {
+      plot.plantId = null;
+      plot.growth = 0;
+      plot.watered = false;
+      showToast(`🧺 Собрано: ${p.icon} ${p.name}`);
+    }
+    updateUI();
+    saveGame();
+    return;
+  }
+
+  if (tool === 'plant') {
+    if (plot.plantId) {
+      showToast('Здесь уже что-то растёт!');
+      return;
+    }
+    const count = state.seeds[state.selectedSeed] || 0;
+    if (count <= 0) {
+      showToast('Нет семян! Купите в магазине 🛒');
+      return;
+    }
+    state.seeds[state.selectedSeed]--;
+    plot.plantId = state.selectedSeed;
+    plot.growth = 0.05;
+    plot.watered = (state.weather === 'rain' || state.weather === 'storm');
+    updateUI();
+    saveGame();
+  } else if (tool === 'water') {
+    if (plot.plantId && !plot.watered) {
+      plot.watered = true;
+      saveGame();
+      showToast('💧 Полито!');
+    }
+  }
+}
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+canvas.addEventListener('pointerdown', (e) => {
+  const worldX = e.clientX + state.camera.x;
+  const worldY = e.clientY + state.camera.y;
+
+  state.player.targetX = Math.max(40, Math.min(state.worldSize - 40, worldX));
+  state.player.targetY = Math.max(40, Math.min(state.worldSize - 40, worldY));
+
+  for (let plot of state.plots) {
+    if (worldX >= plot.x && worldX <= plot.x + plot.w && worldY >= plot.y && worldY <= plot.y + plot.h) {
+      interactPlot(plot);
+      return;
+    }
+  }
+
+  if (state.selectedTool === 'plot') {
+    if (state.coins < state.plotCost) {
+      showToast(`Нужно ${state.plotCost}💰 для новой грядки!`);
+      return;
+    }
+    const gx = Math.floor(worldX / 90) * 90 + 10;
+    const gy = Math.floor(worldY / 90) * 90 + 10;
+    const overlap = state.plots.some(p => Math.abs(p.x - gx) < 80 && Math.abs(p.y - gy) < 80);
+    if (!overlap) {
+      state.coins -= state.plotCost;
+      state.plotCost += 3;
+      state.plots.push({ x: gx, y: gy, w: 76, h: 76, plantId: null, growth: 0, watered: false, harvests: 0 });
+      updateUI();
+      saveGame();
+      showToast('🟫 Новая грядка создана!');
+    }
+  }
+});
+
+function update(dt) {
+  updateWeather(dt);
+  updateDayNight(dt);
+
+  const dx = state.player.targetX - state.player.x;
+  const dy = state.player.targetY - state.player.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > 4) {
+    state.player.x += (dx / dist) * state.player.speed * dt;
+    state.player.y += (dy / dist) * state.player.speed * dt;
+  }
+
+  const pdx = state.player.x - 45 - state.petPos.x;
+  const pdy = state.player.y + 15 - state.petPos.y;
+  const pdist = Math.hypot(pdx, pdy);
+  if (pdist > 10) {
+    state.petPos.x += (pdx / pdist) * 200 * dt;
+    state.petPos.y += (pdy / pdist) * 200 * dt;
+  }
+
+  const pet = PETS.find(x => x.id === state.activePet);
+  if (pet && (pet.bonusType === 'water' || pet.bonusType === 'all')) {
+    state.beeTimer += dt;
+    if (state.beeTimer >= 8) {
+      state.beeTimer = 0;
+      const dry = state.plots.find(p => p.plantId && !p.watered);
+      if (dry) dry.watered = true;
+    }
+  }
+
+  let speedMult = 1;
+  if (state.weather === 'storm') speedMult *= 1.5;
+  if (pet && (pet.bonusType === 'speed' || pet.bonusType === 'all')) speedMult *= (1 + pet.bonusVal);
+
+  state.plots.forEach(plot => {
+    if (plot.plantId && plot.growth < 1) {
+      const p = PLANTS.find(x => x.id === plot.plantId);
+      const waterMult = plot.watered ? 1.5 : 0.6;
+      plot.growth = Math.min(1, plot.growth + (dt / p.time) * waterMult * speedMult);
+    }
+  });
+
+  state.camera.x = Math.max(0, Math.min(state.worldSize - canvas.width, state.player.x - canvas.width / 2));
+  state.camera.y = Math.max(0, Math.min(state.worldSize - canvas.height, state.player.y - canvas.height / 2));
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(-state.camera.x, -state.camera.y);
+
+  ctx.fillStyle = state.weather === 'snow' ? '#dce8e8' : '#3a7d34';
+  ctx.fillRect(0, 0, state.worldSize, state.worldSize);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x <= state.worldSize; x += 90) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.worldSize); ctx.stroke();
+  }
+  for (let y = 0; y <= state.worldSize; y += 90) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.worldSize, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#38a3d1';
+  ctx.fillRect(0, 420, state.worldSize, 90);
+  ctx.fillStyle = '#8c5828';
+  ctx.fillRect(1150, 410, 100, 110);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  state.decor.forEach(d => {
+    ctx.font = `${d.size}px sans-serif`;
+    ctx.fillText(d.icon, d.x, d.y);
+  });
+
+  state.plots.forEach(plot => {
+    ctx.fillStyle = plot.watered ? '#4a2e16' : '#7c4d25';
+    ctx.strokeStyle = '#361f0d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(plot.x, plot.y, plot.w, plot.h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    if (plot.plantId) {
+      const p = PLANTS.find(x => x.id === plot.plantId);
+      const size = 16 + plot.growth * 28;
+      ctx.font = `${size}px sans-serif`;
+      ctx.fillText(plot.growth < 0.3 ? '🌱' : p.icon, plot.x + plot.w / 2, plot.y + plot.h / 2 - 4);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(plot.x + 8, plot.y + plot.h - 12, plot.w - 16, 6);
+      ctx.fillStyle = plot.growth >= 1 ? '#ffd166' : '#52b788';
+      ctx.fillRect(plot.x + 8, plot.y + plot.h - 12, (plot.w - 16) * plot.growth, 6);
+
+      if (plot.growth >= 1) {
+        ctx.font = '14px sans-serif';
+        ctx.fillText('✨', plot.x + plot.w - 12, plot.y + 14);
+      }
+    }
+  });
+
+  if (state.activePet) {
+    const pet = PETS.find(x => x.id === state.activePet);
+    ctx.font = '32px sans-serif';
+    ctx.fillText(pet.icon, state.petPos.x, state.petPos.y);
+  }
+
+  ctx.font = '40px sans-serif';
+  ctx.fillText('🧑‍🌾', state.player.x, state.player.y);
+
+  ctx.restore();
+
+  if (state.weather !== 'sunny') {
+    ctx.fillStyle = state.weather === 'snow' ? '#ffffff' : '#8ecae6';
+    for (let i = 0; i < 65; i++) {
+      const rx = (Date.now() * 0.2 + i * 137) % canvas.width;
+      const ry = (Date.now() * (state.weather === 'snow' ? 0.15 : 0.6) + i * 97) % canvas.height;
+      ctx.fillRect(rx, ry, state.weather === 'snow' ? 4 : 2, state.weather === 'snow' ? 4 : 12);
+    }
+  }
+
+  let darkAlpha = 0;
+  if (state.timeOfDay >= 0.75 || state.timeOfDay < 0.15) darkAlpha = 0.48;
+  else if (state.timeOfDay >= 0.65) darkAlpha = (state.timeOfDay - 0.65) * 4.8;
+  else if (state.timeOfDay < 0.25) darkAlpha = (0.25 - state.timeOfDay) * 4.8;
+
+  if (darkAlpha > 0) {
+    ctx.fillStyle = `rgba(10, 15, 40, ${darkAlpha})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loadGame();
+updateUI();
+setInterval(saveGame, 3000);
+window.addEventListener('beforeunload', saveGame);
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>
+
