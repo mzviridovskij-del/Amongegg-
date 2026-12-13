@@ -3,169 +3,769 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Утиная Империя: Открытый Мир</title>
+<title>Утиная империя 2</title>
 <style>
-  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0;
-    overflow: hidden;
-    background: #2e7d32;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  }
-  canvas { display: block; touch-action: none; }
-  
-  #ui {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    background: rgba(255, 255, 255, 0.88);
-    padding: 6px 10px;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
-    border: 2px solid #ffca28;
-    font-size: 11px;
-    line-height: 1.35;
-    max-width: 62vw;
-    z-index: 10;
-  }
-  #ui h2 {
-    margin: 0 0 3px 0;
-    font-size: 13px;
-    color: #e65100;
-  }
-  .stat {
-    font-weight: bold;
-    color: #333;
-  }
-  #topRight {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-    z-index: 10;
-  }
-  #minimap {
-    border: 2px solid #fff;
-    border-radius: 8px;
-    background: rgba(0,0,0,0.5);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-  }
-  #btnRebirth {
-    background: #ab47bc;
-    color: white;
-    border: none;
-    border-bottom: 3px solid #6a1b9a;
-    border-radius: 8px;
-    padding: 5px 8px;
-    font-size: 10px;
-    font-weight: bold;
-    cursor: pointer;
-  }
-  #btnRebirth:disabled {
-    background: #9e9e9e;
-    border-bottom-color: #616161;
-    opacity: 0.7;
-  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body { overflow: hidden; background: #66bb6a; font-family: 'Segoe UI', Tahoma, sans-serif; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
 
-  #btnQuack {
-    position: absolute;
-    bottom: 68px;
-    right: 12px;
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    background: #ff7043;
-    color: white;
-    border: 3px solid #fff;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-    font-size: 11px;
-    font-weight: bold;
-    z-index: 10;
-    cursor: pointer;
+  #main-menu {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding-bottom: 24px; pointer-events: none;
   }
-  #btnQuack:active { transform: scale(0.92); }
+  .menu-panel {
+    pointer-events: auto;
+    background: rgba(255, 253, 240, 0.96); border: 4px solid #ffa726;
+    border-radius: 20px; padding: 14px 16px; width: 92%; max-width: 400px;
+    text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .map-selector { display: flex; gap: 6px; justify-content: center; }
+  .map-btn {
+    flex: 1; padding: 8px 4px; border-radius: 10px; border: 2px solid #ffb300;
+    background: #fff8e1; color: #3e2723; font-weight: bold; font-size: 11px; cursor: pointer;
+  }
+  .map-btn.selected { background: #66bb6a; border-color: #2e7d32; color: #fff; }
+  .play-big-btn {
+    background: linear-gradient(180deg, #ff9800, #f57c00); border: 3px solid #fff;
+    color: #fff; font-size: 18px; font-weight: bold; padding: 11px;
+    border-radius: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.22);
+  }
+  .play-big-btn:active { transform: scale(0.96); }
+  #stats-card {
+    position: fixed; top: 8px; left: 8px;
+    background: rgba(255, 253, 240, 0.95); border: 2.5px solid #ffa726;
+    border-radius: 12px; padding: 6px 10px; color: #3e2723;
+    font-size: 11px; font-weight: bold; line-height: 1.4;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.16); z-index: 15; pointer-events: none;
+  }
+  #stats-card .title { font-size: 13px; color: #e65100; margin-bottom: 1px; }
 
-  #shop {
-    position: absolute;
-    bottom: 8px;
-    left: 8px;
-    right: 8px;
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.92);
-    padding: 6px 8px;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    border: 2px solid #8bc34a;
-    z-index: 10;
+  #squad-bar {
+    position: fixed; left: 8px; top: 116px;
+    display: flex; flex-direction: column; gap: 4px; z-index: 20;
   }
-  #shop::-webkit-scrollbar { display: none; }
+  .sq-btn {
+    background: rgba(255, 253, 240, 0.95); border: 2px solid #ffa726;
+    border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: bold;
+    color: #3e2723; cursor: pointer; text-align: left;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+  .sq-btn.active { background: #ffe082; border-color: #e65100; transform: translateX(3px); }
+
+  #right-menu {
+    position: fixed; top: 112px; right: 8px;
+    display: flex; flex-direction: column; gap: 4px; z-index: 20;
+  }
+  .pill-btn {
+    background: rgba(255, 253, 240, 0.95); border: 2px solid #ffa726;
+    border-radius: 9px; padding: 5px 9px; font-size: 11px; font-weight: bold;
+    color: #3e2723; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    text-align: right;
+  }
+  .pill-btn.rebirth { background: #78909c; border-color: #b0bec5; color: #fff; }
+  .pill-btn.rebirth.ready { background: #ff9800; border-color: #fff; color: #fff; }
+  #quack-btn {
+    position: fixed; right: 12px; bottom: 82px;
+    width: 60px; height: 60px; border-radius: 50%;
+    background: radial-gradient(circle, #ff7043, #e64a19);
+    border: 3px solid #fff; color: #fff; font-weight: bold; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25); cursor: pointer; z-index: 20;
+  }
+  #quack-btn:active { transform: scale(0.92); }
+
+  #bottom-bar {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(255, 253, 240, 0.96); border: 2.5px solid #ffa726;
+    border-radius: 14px; padding: 5px 7px; display: flex; gap: 5px;
+    max-width: 97vw; overflow-x: auto; z-index: 20;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  }
   .shop-btn {
-    flex: 0 0 auto;
-    background: #ffca28;
-    border: none;
-    border-bottom: 3px solid #ff8f00;
-    border-radius: 8px;
-    padding: 5px 8px;
-    font-size: 10px;
-    font-weight: bold;
-    color: #3e2723;
-    cursor: pointer;
-    line-height: 1.2;
-    white-space: nowrap;
+    background: #ffd54f; border: 2px solid #ffb300; border-radius: 9px;
+    padding: 5px 7px; min-width: 62px; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center;
+    font-size: 11px; font-weight: bold; color: #3e2723; cursor: pointer;
   }
-  .shop-btn:disabled {
-    background: #e0e0e0;
-    border-bottom-color: #9e9e9e;
-    color: #757575;
+  .shop-btn.active { background: #66bb6a; border-color: #2e7d32; color: #fff; }
+  .shop-btn span.sub { font-size: 10px; color: #bf360c; }
+  .shop-btn.active span.sub { color: #e8f5e9; }
+
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    z-index: 150; justify-content: center; align-items: center; padding: 12px;
+  }
+  .modal-box {
+    background: #fffdf0; border: 3px solid #ffa726; border-radius: 16px;
+    width: 100%; max-width: 460px; max-height: 80vh; display: flex; flex-direction: column;
+    overflow: hidden; color: #3e2723;
+  }
+  .modal-head {
+    padding: 10px 14px; background: #ffe082; display: flex;
+    justify-content: space-between; align-items: center; border-bottom: 2px solid #ffa726;
+  }
+  .close-btn {
+    background: #e53935; border: none; color: #fff; width: 26px; height: 26px;
+    border-radius: 50%; font-weight: bold; cursor: pointer;
+  }
+  .modal-body {
+    padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .card {
+    background: #fff8e1; border: 2px solid #ffe082; border-radius: 10px;
+    padding: 8px; text-align: center; display: flex; flex-direction: column; gap: 4px;
+  }
+  .action-pill {
+    background: #66bb6a; border: none; color: #fff; padding: 6px;
+    border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer;
+  }
+  .action-pill.active { background: #29b6f6; }
+
+  #toast {
+    position: fixed; top: 115px; left: 50%; transform: translateX(-50%);
+    background: rgba(62, 39, 35, 0.92); color: #ffd54f; padding: 5px 12px;
+    border-radius: 16px; font-size: 11px; font-weight: bold;
+    opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 60;
   }
 </style>
 </head>
 <body>
 
-<div id="ui">
-  <h2>🦆 Утиная Империя</h2>
-  <div class="stat">🌾 <span id="seeds">100</span> | ❤️ <span id="hp">150/150</span></div>
-  <div class="stat">🐣 <span id="ducks">0</span>/100 | ⚡ Скор: <span id="spd">1</span>/10</div>
-  <div class="stat">🏠 <span id="houses">0</span>/100 | 🚜 <span id="farms">0</span>/50 | 🏥 <span id="meds">0</span>/50</div>
-  <div class="stat">🌤️ <span id="weatherText">Ясно</span> | 🕒 <span id="timeText">День</span></div>
-  <div class="stat">✨ Перерожд: <span id="rebirths">0</span> (x<span id="mult">1</span>)</div>
-</div>
-
-<div id="topRight">
-  <canvas id="minimap" width="85" height="85"></canvas>
-  <button id="btnRebirth" onclick="doRebirth()">🔄 Перерожд. (1000 🌾)</button>
-</div>
-
-<button id="btnQuack" onclick="player.quackTimer=35; playQuack(1); playerAttack();">КРЯ!<br>⚔️</button>
-
-<div id="shop">
-  <button class="shop-btn" id="btnFarm" onclick="buy('farm')">🌱 Ферма<br>100 🌾</button>
-  <button class="shop-btn" id="btnDuck" onclick="buy('duck')">🥚 Утка<br>100 🌾</button>
-  <button class="shop-btn" id="btnFarmer" onclick="buy('farmer')">👨‍🌾 Фермер<br>60 🌾</button>
-  <button class="shop-btn" id="btnKnight" onclick="buy('knight')">⚔️ Рыцарь<br>80 🌾</button>
-  <button class="shop-btn" id="btnMedic" onclick="buy('medic')">🩺 Медик<br>70 🌾</button>
-  <button class="shop-btn" id="btnSpeed" onclick="buy('speed')">⚡ Скорость<br>50 🌾</button>
-  <button class="shop-btn" id="btnHouse" onclick="buy('house')">🏡 Домик<br>80 🌾</button>
-  <button class="shop-btn" id="btnMed" onclick="buy('med')">🏥 Медпункт<br>120 🌾</button>
-  <button class="shop-btn" id="btnFence" onclick="buy('fence')">🚧 Забор<br>20 🌾</button>
-</div>
-
 <canvas id="game"></canvas>
+
+<div id="main-menu">
+  <div class="menu-panel">
+    <div style="font-size:13px; font-weight:bold; color:#5d4037;">Выберите карту:</div>
+    <div class="map-selector">
+      <button class="map-btn selected" id="m-valley" onclick="selectMenuMap('valley')">Зелёная долина</button>
+      <button class="map-btn" id="m-frost" onclick="selectMenuMap('frost')">Ледяной север</button>
+      <button class="map-btn" id="m-volcano" onclick="selectMenuMap('volcano')">Огненные земли</button>
+    </div>
+    <div id="menu-map-desc" style="font-size:11px; color:#6d4c41;">Яркие луга, 6 прудов с песочком и мирное королевство гусей.</div>
+    <button class="play-big-btn" onclick="startGame()">ИГРАТЬ</button>
+  </div>
+</div>
+
+<div id="stats-card" style="display:none;">
+  <div class="title">Утиная империя 2</div>
+  <div>Зерно: <span id="ui-seeds">100</span> | HP: <span id="ui-hp">150/150</span></div>
+  <div>Утки: <span id="ui-ducks">1</span>/<span id="ui-maxducks">150</span> | Скор: <span id="ui-spd">1</span>/10</div>
+  <div>Дома: <span id="ui-houses">0</span> | Фермы: <span id="ui-farms">0</span> | Инкуб: <span id="ui-inc">0</span></div>
+  <div id="ui-env">Ясно | День | Зелёная долина</div>
+  <div>Перерожд: <span id="ui-rebirth">0 (x1.0)</span></div>
+</div>
+
+<div id="squad-bar" style="display:none;"></div>
+
+<div id="right-menu" style="display:none;">
+  <button class="pill-btn" onclick="openMainMenu()">В меню</button>
+  <button class="pill-btn" id="sound-btn" onclick="toggleSound()">Звук: ВКЛ</button>
+  <button class="pill-btn rebirth" id="btn-rebirth" onclick="doRebirth()">Перерожд. (1000)</button>
+  <button class="pill-btn" onclick="openModal('modal-species')">Шансы уток</button>
+  <button class="pill-btn" onclick="openModal('modal-diff')">Сложность</button>
+  <button class="pill-btn" onclick="openModal('modal-ach')">Достижения</button>
+  <button class="pill-btn" onclick="openModal('modal-lb')">Рекорды</button>
+</div>
+
+<button id="quack-btn" style="display:none;" onclick="quackAttack()">КРЯ!</button>
+<div id="toast">Сообщение</div>
+
+<div id="bottom-bar" style="display:none;">
+  <button class="shop-btn active" id="mode-move" onclick="setMode('move')">Идти<span class="sub">Отряд</span></button>
+  <button class="shop-btn" onclick="buyDuck()">Утка<span class="sub">100</span></button>
+  <button class="shop-btn" onclick="buySpeed()">Скорость<span class="sub">50</span></button>
+  <button class="shop-btn" id="mode-farm" onclick="setMode('farm')">Ферма<span class="sub">100</span></button>
+  <button class="shop-btn" id="mode-house" onclick="setMode('house')">Домик<span class="sub">80</span></button>
+  <button class="shop-btn" id="mode-incubator" onclick="setMode('incubator')">Инкубатор<span class="sub">160</span></button>
+  <button class="shop-btn" id="mode-castle" onclick="setMode('castle')">Замок<span class="sub">250</span></button>
+  <button class="shop-btn" id="mode-med" onclick="setMode('med')">Медпункт<span class="sub">90</span></button>
+  <button class="shop-btn" id="mode-barracks" onclick="setMode('barracks')">Казарма<span class="sub">120</span></button>
+  <button class="shop-btn" id="mode-tower" onclick="setMode('tower')">Башня<span class="sub">150</span></button>
+  <button class="shop-btn" id="mode-forge" onclick="setMode('forge')">Кузница<span class="sub">180</span></button>
+  <button class="shop-btn" id="mode-archery" onclick="setMode('archery')">Тир<span class="sub">170</span></button>
+  <button class="shop-btn" id="mode-granary" onclick="setMode('granary')">Амбар<span class="sub">140</span></button>
+  <button class="shop-btn" id="mode-fence" onclick="setMode('fence')">Забор<span class="sub">20</span></button>
+</div>
+
+<div class="modal" id="modal-species"><div class="modal-box"><div class="modal-head"><h3>Шансы выпадения уток</h3><button class="close-btn" onclick="closeModal('modal-species')">X</button></div><div class="modal-body grid-2" id="list-species"></div></div></div>
+<div class="modal" id="modal-diff"><div class="modal-box"><div class="modal-head"><h3>Сложность</h3><button class="close-btn" onclick="closeModal('modal-diff')">X</button></div><div class="modal-body" id="list-diff"></div></div></div>
+<div class="modal" id="modal-ach"><div class="modal-box"><div class="modal-head"><h3>Достижения</h3><button class="close-btn" onclick="closeModal('modal-ach')">X</button></div><div class="modal-body" id="list-ach"></div></div></div>
+<div class="modal" id="modal-lb"><div class="modal-box"><div class="modal-head"><h3>Таблица рекордов</h3><button class="close-btn" onclick="closeModal('modal-lb')">X</button></div><div class="modal-body" id="list-lb"></div></div></div>
 <script>
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-const miniCanvas = document.getElementById('minimap');
-const miniCtx = miniCanvas.getContext('2d');
+const SAVE_KEY = 'duckman2_full_save_v5';
+const LB_KEY = 'duckman2_full_lb_v5';
 
-const WORLD_W = 3000;
-const WORLD_H = 3000;
+// Встроенный генератор звуков без скачивания файлов
+let soundEnabled = true;
+let audioCtx = null;
 
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('sound-btn').innerText = soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+  if (soundEnabled) { initAudio(); playTone(520, 0.08, 'sine'); }
+}
+
+function playTone(freq, duration, type = 'sine', endFreq = null) {
+  if (!soundEnabled) return;
+  initAudio();
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+function playQuackSound() {
+  playTone(340, 0.16, 'sawtooth', 190);
+  setTimeout(() => playTone(310, 0.14, 'sawtooth', 170), 90);
+}
+
+function playHatchSound() {
+  playTone(580, 0.1, 'triangle', 880);
+}
+
+function playBuildSound() {
+  playTone(180, 0.12, 'square', 110);
+}
+
+function playSeedSound() {
+  playTone(760, 0.06, 'sine', 980);
+}
+const DIFFICULTIES = {
+  easy: { id: 'easy', name: 'Лёгкий', hpMult: 0.7, dmgMult: 0.6, spawnTime: 22, scoreMult: 1, desc: 'Спокойная игра, слабые гуси.' },
+  normal: { id: 'normal', name: 'Нормальный', hpMult: 1.0, dmgMult: 1.0, spawnTime: 15, scoreMult: 1.5, desc: 'Классический баланс.' },
+  hard: { id: 'hard', name: 'Сложный', hpMult: 1.5, dmgMult: 1.5, spawnTime: 10, scoreMult: 2.5, desc: 'Сильные гуси и частые набеги.' },
+  nightmare: { id: 'nightmare', name: 'Кошмар', hpMult: 2.2, dmgMult: 2.0, spawnTime: 7, scoreMult: 4.0, desc: 'Настоящее испытание с боссами!' }
+};
+
+const MAPS = {
+  valley: {
+    id: 'valley', name: 'Зелёная долина',
+    grass: '#66bb6a', sand: '#f3d999', water: '#29b6f6', tree: '#2e7d32', treeLight: '#43a047',
+    farmBonus: 1.0, spdBonus: 1.0,
+    desc: 'Яркие луга, 6 прудов с песочком и мирное королевство гусей.'
+  },
+  frost: {
+    id: 'frost', name: 'Ледяной север',
+    grass: '#e1f5fe', sand: '#b3e5fc', water: '#039be5', tree: '#1565c0', treeLight: '#1e88e5',
+    farmBonus: 1.25, spdBonus: 1.15,
+    desc: 'Снежная долина с ледяными озёрами (+25% к урожаю и +15% скорость).'
+  },
+  volcano: {
+    id: 'volcano', name: 'Огненные земли',
+    grass: '#ffb74d', sand: '#ffe082', water: '#ff7043', tree: '#d84315', treeLight: '#f4511e',
+    farmBonus: 1.5, spdBonus: 1.0,
+    desc: 'Солнечные каньоны с тёплыми источниками (+50% к урожаю зёрен).'
+  }
+};
+
+const DUCK_SPECIES = [
+  { id: 'white', name: 'Белая утка', chance: '50%', body: '#ffffff', wing: '#eeeeee', beak: '#ff9800', hp: 100, dmg: 15, spd: 1.0, desc: 'Обычная милая уточка' },
+  { id: 'yellow', name: 'Жёлтая утка', chance: '20%', body: '#ffee58', wing: '#fdd835', beak: '#ff7043', hp: 95, dmg: 14, spd: 1.35, desc: '+35% скорость бега' },
+  { id: 'mallard', name: 'Кряква', chance: '14%', body: '#8d6e63', head: '#2e7d32', wing: '#6d4c41', beak: '#ffca28', hp: 125, dmg: 18, spd: 1.05, desc: 'Собирает x2 зёрен' },
+  { id: 'black', name: 'Чёрная утка', chance: '9%', body: '#455a64', wing: '#37474f', beak: '#ef5350', hp: 190, dmg: 30, spd: 1.1, desc: 'Усиленная броня и урон' },
+  { id: 'gold', name: 'Золотая утка', chance: '5%', body: '#ffd54f', wing: '#ffb300', beak: '#ff6f00', hp: 160, dmg: 25, spd: 1.25, desc: '+50% очков и зёрен' },
+  { id: 'royal', name: 'Королевская', chance: '2%', body: '#ba68c8', wing: '#9c27b0', beak: '#ffd54f', hp: 320, dmg: 45, spd: 1.3, desc: 'Корона и мощный бой' }
+];
+
+const PROFESSIONS = [
+  { id: 'farmer', name: 'Фермер', color: '#ffb300' },
+  { id: 'knight', name: 'Рыцарь', color: '#e53935' },
+  { id: 'medic', name: 'Медик', color: '#29b6f6' },
+  { id: 'archer', name: 'Лучник', color: '#8e24aa' },
+  { id: 'berserk', name: 'Берсерк', color: '#d84315' },
+  { id: 'scout', name: 'Разведчик', color: '#00897b' }
+];
+const GOOSE_TYPES = [
+  { id: 'gray', name: 'Серый гусь', body: '#eceff1', wing: '#cfd8dc', hp: 80, dmg: 10, spd: 80, scale: 1.0, reward: 25 },
+  { id: 'scout', name: 'Гусь-разведчик', body: '#ffe0b2', wing: '#ffcc80', hp: 60, dmg: 12, spd: 135, scale: 0.88, reward: 35 },
+  { id: 'berserk', name: 'Гусь-берсерк', body: '#ef9a9a', wing: '#e57373', hp: 180, dmg: 22, spd: 70, scale: 1.22, reward: 60 },
+  { id: 'frost', name: 'Северный гусь', body: '#b3e5fc', wing: '#81d4fa', hp: 240, dmg: 25, spd: 90, scale: 1.28, reward: 85 },
+  { id: 'boss', name: 'Вожак Гусей', body: '#90a4ae', wing: '#607d8b', hp: 700, dmg: 40, spd: 55, scale: 1.65, reward: 250 }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'a1', name: 'Первая стая', desc: 'Соберите 5 уток', check: s => s.ducks.length >= 5 },
+  { id: 'a2', name: 'Большая семья', desc: 'Соберите 25 уток', check: s => s.ducks.length >= 25 },
+  { id: 'a3', name: 'Империя уток', desc: 'Соберите 100 уток', check: s => s.ducks.length >= 100 },
+  { id: 'a4', name: 'Защитник пруда', desc: 'Победите 10 гусей', check: s => s.geeseKilled >= 10 },
+  { id: 'a5', name: 'Гроза разбойников', desc: 'Победите 50 гусей', check: s => s.geeseKilled >= 50 },
+  { id: 'a6', name: 'Фермер', desc: 'Постройте 5 ферм', check: s => s.buildings.filter(b => b.type === 'farm').length >= 5 },
+  { id: 'a7', name: 'Строитель', desc: 'Постройте 20 зданий', check: s => s.buildings.length >= 20 },
+  { id: 'a8', name: 'Быстрые лапки', desc: 'Прокачайте скорость до 10 ур.', check: s => s.speedLvl >= 10 },
+  { id: 'a9', name: 'Первое перерождение', desc: 'Сделайте 1 перерождение', check: s => s.rebirths >= 1 },
+  { id: 'a10', name: 'Великий архитектор', desc: 'Постройте Утиный Замок', check: s => s.buildings.some(b => b.type === 'castle') }
+];
+
+const WEATHERS = [
+  { id: 'sunny', name: 'Ясно', mult: 1.0 },
+  { id: 'rain', name: 'Дождь', mult: 1.4 },
+  { id: 'storm', name: 'Гроза', mult: 1.7 },
+  { id: 'snow', name: 'Снег', mult: 0.9 },
+  { id: 'fog', name: 'Туман', mult: 1.0 },
+  { id: 'meteor', name: 'Звездопад', mult: 2.2 }
+];
+
+const SQUADS = [
+  { id: 'leader', name: 'Лидер', color: '#ff9800' },
+  { id: 'knights', name: 'Рыцари', color: '#e53935' },
+  { id: 'medics', name: 'Медики', color: '#29b6f6' },
+  { id: 'archers', name: 'Лучники', color: '#8e24aa' },
+  { id: 'berserks', name: 'Берсерки', color: '#d84315' },
+  { id: 'farmers', name: 'Фермеры', color: '#fbc02d' },
+  { id: 'all', name: 'Вся армия', color: '#43a047' }
+];
+
+let state = {
+  inMenu: true,
+  seeds: 100, rebirths: 0, score: 0, geeseKilled: 0, speedLvl: 1,
+  difficulty: 'normal', worldId: 'valley', mode: 'move',
+  activeSquad: 'leader',
+  squadTargets: { knights: null, medics: null, archers: null, berserks: null, farmers: null },
+  worldSize: 3000, camera: { x: 1000, y: 1000 },
+  ducks: [], geese: [], peacefulGeese: [], buildings: [], seedItems: [],
+  ponds: [], trees: [],
+  peacefulKingdom: { x: 480, y: 480 },
+  kingdomAngry: false,
+  raiderVillage: { x: 2550, y: 2550 },
+  projectiles: [], quackWaves: [],
+  unlockedAch: [], timeOfDay: 0.35, weather: WEATHERS[0],
+  weatherTimer: 55, gooseTimer: 12, farmTimer: 0
+};
+function createLeaderDuck() {
+  return {
+    x: 1500, y: 1500, targetX: 1500, targetY: 1500,
+    species: 'white', role: 'leader', hp: 150, maxHp: 150,
+    dir: 1, atkTimer: 0, animPhase: 0, moving: false
+  };
+}
+
+function buildMapObjects() {
+  state.ponds = [
+    { x: 1250, y: 1750, r: 175 },
+    { x: 1950, y: 1150, r: 160 },
+    { x: 850, y: 1150, r: 145 },
+    { x: 2050, y: 2000, r: 165 },
+    { x: 1500, y: 800, r: 140 },
+    { x: 900, y: 2200, r: 155 }
+  ];
+
+  state.peacefulGeese = [];
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    state.peacefulGeese.push({
+      x: state.peacefulKingdom.x + Math.cos(ang) * 110,
+      y: state.peacefulKingdom.y + Math.sin(ang) * 110,
+      tx: state.peacefulKingdom.x,
+      ty: state.peacefulKingdom.y,
+      hp: 200, maxHp: 200, atkTimer: 0,
+      dir: 1, animPhase: Math.random() * 6, timer: Math.random() * 3
+    });
+  }
+
+  state.trees = [];
+  for (let i = 0; i < 95; i++) {
+    const tx = 120 + Math.random() * (state.worldSize - 240);
+    const ty = 120 + Math.random() * (state.worldSize - 240);
+    const nearPond = state.ponds.some(p => Math.hypot(tx - p.x, ty - p.y) < p.r + 65);
+    const nearKingdom = Math.hypot(tx - state.peacefulKingdom.x, ty - state.peacefulKingdom.y) < 280;
+    const nearRaiders = Math.hypot(tx - state.raiderVillage.x, ty - state.raiderVillage.y) < 180;
+    if (!nearPond && !nearKingdom && !nearRaiders) {
+      state.trees.push({ x: tx, y: ty, r: 28 + Math.random() * 14 });
+    }
+  }
+}
+
+function initSquadButtons() {
+  const bar = document.getElementById('squad-bar');
+  bar.innerHTML = '';
+  SQUADS.forEach(sq => {
+    const b = document.createElement('button');
+    b.id = 'sq-' + sq.id;
+    b.className = 'sq-btn' + (sq.id === state.activeSquad ? ' active' : '');
+    b.style.borderLeft = `6px solid ${sq.color}`;
+    b.innerText = sq.name;
+    b.onclick = () => selectSquad(sq.id);
+    bar.appendChild(b);
+  });
+  const rec = document.createElement('button');
+  rec.className = 'sq-btn';
+  rec.innerText = 'Сбор всех';
+  rec.onclick = recallAllSquads;
+  bar.appendChild(rec);
+}
+
+function selectSquad(sqId) {
+  state.activeSquad = sqId;
+  setMode('move');
+  document.querySelectorAll('.sq-btn').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById('sq-' + sqId);
+  if (el) el.classList.add('active');
+  const sq = SQUADS.find(s => s.id === sqId);
+  if (sq) showToast(`Отряд: ${sq.name}. Нажмите на карту для отправки!`);
+}
+
+function recallAllSquads() {
+  Object.keys(state.squadTargets).forEach(k => state.squadTargets[k] = null);
+  selectSquad('leader');
+  showToast('Все отряды возвращаются к лидеру!');
+}
+function selectMenuMap(mapId) {
+  state.worldId = mapId;
+  document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('selected'));
+  const btn = document.getElementById('m-' + mapId);
+  if (btn) btn.classList.add('selected');
+  document.getElementById('menu-map-desc').innerText = MAPS[mapId].desc;
+}
+
+function startGame() {
+  initAudio();
+  playTone(440, 0.12, 'triangle', 660);
+  state.inMenu = false;
+  document.getElementById('main-menu').style.display = 'none';
+  document.getElementById('stats-card').style.display = 'block';
+  document.getElementById('squad-bar').style.display = 'flex';
+  document.getElementById('right-menu').style.display = 'flex';
+  document.getElementById('quack-btn').style.display = 'flex';
+  document.getElementById('bottom-bar').style.display = 'flex';
+  saveGame();
+}
+
+function openMainMenu() {
+  state.inMenu = true;
+  document.getElementById('main-menu').style.display = 'flex';
+  document.getElementById('stats-card').style.display = 'none';
+  document.getElementById('squad-bar').style.display = 'none';
+  document.getElementById('right-menu').style.display = 'none';
+  document.getElementById('quack-btn').style.display = 'none';
+  document.getElementById('bottom-bar').style.display = 'none';
+}
+
+function saveGame() {
+  try {
+    const data = {
+      seeds: state.seeds, rebirths: state.rebirths, score: state.score,
+      geeseKilled: state.geeseKilled, speedLvl: state.speedLvl,
+      difficulty: state.difficulty, worldId: state.worldId,
+      ducks: state.ducks, buildings: state.buildings,
+      unlockedAch: state.unlockedAch, timeOfDay: state.timeOfDay
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    updateLeaderboard();
+  } catch (e) {}
+}
+
+function loadGame() {
+  buildMapObjects();
+  initSquadButtons();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      Object.assign(state, parsed);
+      state.inMenu = true;
+      selectMenuMap(state.worldId || 'valley');
+      if (!state.ducks || state.ducks.length === 0) state.ducks = [createLeaderDuck()];
+      return;
+    }
+  } catch (e) {}
+  state.ducks = [createLeaderDuck()];
+}
+
+function updateLeaderboard() {
+  try {
+    let lb = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+    const rec = {
+      date: new Date().toLocaleDateString('ru-RU'),
+      score: Math.floor(state.score),
+      ducks: state.ducks.length,
+      rebirths: state.rebirths,
+      diff: DIFFICULTIES[state.difficulty].name,
+      cur: true
+    };
+    if (lb.length > 0 && lb[0].cur) lb[0] = rec;
+    else lb.unshift(rec);
+    lb.sort((a, b) => b.score - a.score);
+    localStorage.setItem(LB_KEY, JSON.stringify(lb.slice(0, 10)));
+  } catch (e) {}
+}
+
+function checkAchievements() {
+  ACHIEVEMENTS.forEach(a => {
+    if (!state.unlockedAch.includes(a.id) && a.check(state)) {
+      state.unlockedAch.push(a.id);
+      state.score += 150;
+      playTone(660, 0.2, 'triangle', 990);
+      showToast(`Достижение: ${a.name}!`);
+      saveGame();
+    }
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.opacity = 1;
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.style.opacity = 0, 2200);
+}
+function getMaxDucks() {
+  const castles = state.buildings.filter(b => b.type === 'castle').length;
+  const houses = state.buildings.filter(b => b.type === 'house').length;
+  return 150 + houses * 2 + castles * 25;
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.querySelectorAll('.shop-btn').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById('mode-' + m);
+  if (el) el.classList.add('active');
+}
+
+function quackAttack() {
+  playQuackSound();
+  const leader = state.ducks[0];
+  state.quackWaves.push({ x: leader.x, y: leader.y, r: 10, alpha: 1 });
+  let hitCount = 0;
+
+  state.geese.forEach(g => {
+    if (Math.hypot(g.x - leader.x, g.y - leader.y) <= 145) {
+      g.hp -= 35 + state.rebirths * 15;
+      const ang = Math.atan2(g.y - leader.y, g.x - leader.x);
+      g.x += Math.cos(ang) * 35;
+      g.y += Math.sin(ang) * 35;
+      hitCount++;
+    }
+  });
+
+  // Если игрок крякнул вплотную к мирным гусям в их королевстве
+  state.peacefulGeese.forEach(pg => {
+    if (Math.hypot(pg.x - leader.x, pg.y - leader.y) <= 130) {
+      pg.hp -= 30;
+      state.kingdomAngry = true;
+      hitCount++;
+    }
+  });
+
+  if (hitCount > 0) showToast(`КРЯ! Задето гусей: ${hitCount}!`);
+}
+
+function rollRandomSpecies() {
+  const r = Math.random() * 100;
+  if (r < 50) return DUCK_SPECIES[0]; // 50% Белая
+  if (r < 70) return DUCK_SPECIES[1]; // 20% Жёлтая
+  if (r < 84) return DUCK_SPECIES[2]; // 14% Кряква
+  if (r < 93) return DUCK_SPECIES[3]; // 9% Чёрная
+  if (r < 98) return DUCK_SPECIES[4]; // 5% Золотая
+  return DUCK_SPECIES[5];             // 2% Королевская
+}
+
+function spawnRandomDuckAt(x, y) {
+  if (state.ducks.length >= getMaxDucks()) return null;
+  const sp = rollRandomSpecies();
+  const prof = PROFESSIONS[state.ducks.length % PROFESSIONS.length];
+  const ang = Math.random() * Math.PI * 2;
+
+  state.ducks.push({
+    x: x + Math.cos(ang) * 45,
+    y: y + Math.sin(ang) * 45,
+    targetX: x, targetY: y,
+    species: sp.id, role: prof.id,
+    hp: sp.hp, maxHp: sp.hp,
+    dir: 1, atkTimer: 0, animPhase: Math.random() * 6, moving: false
+  });
+  return { sp, prof };
+}
+
+function buyDuck() {
+  if (state.ducks.length >= getMaxDucks()) {
+    showToast(`Максимум ${getMaxDucks()} уток! Стройте дома и замки.`);
+    return;
+  }
+  if (state.seeds < 100) {
+    showToast('Нужно 100 зёрен!');
+    return;
+  }
+  state.seeds -= 100;
+  const leader = state.ducks[0];
+  const res = spawnRandomDuckAt(leader.x, leader.y);
+  if (res) {
+    playHatchSound();
+    state.score += 20 * DIFFICULTIES[state.difficulty].scoreMult;
+    checkAchievements();
+    saveGame();
+    showToast(`Вылупилась: ${res.sp.name} (${res.prof.name})!`);
+  }
+}
+
+function buySpeed() {
+  if (state.speedLvl >= 10) { showToast('Скорость уже 10/10!'); return; }
+  if (state.seeds < 50) { showToast('Нужно 50 зёрен!'); return; }
+  state.seeds -= 50;
+  state.speedLvl++;
+  playTone(500, 0.1, 'sine', 750);
+  checkAchievements();
+  saveGame();
+  showToast(`Скорость уток: уровень ${state.speedLvl}!`);
+}
+
+function doRebirth() {
+  const req = 1000 + state.rebirths * 500;
+  if (state.seeds < req) { showToast(`Нужно ${req} зёрен для перерождения!`); return; }
+  state.rebirths++;
+  state.seeds = 100 + state.rebirths * 50;
+  state.buildings = [];
+  state.geese = [];
+  state.seedItems = [];
+  state.kingdomAngry = false;
+  state.ducks = [createLeaderDuck()];
+  state.score += 500 * DIFFICULTIES[state.difficulty].scoreMult;
+  playTone(400, 0.25, 'triangle', 900);
+  checkAchievements();
+  saveGame();
+  showToast(`Перерождение #${state.rebirths}! Доход x${(1 + state.rebirths * 0.5).toFixed(1)}!`);
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (state.inMenu) return;
+  initAudio();
+  const wx = Math.max(40, Math.min(state.worldSize - 40, e.clientX + state.camera.x));
+  const wy = Math.max(40, Math.min(state.worldSize - 40, e.clientY + state.camera.y));
+
+  if (state.mode === 'move') {
+    if (state.activeSquad === 'leader') {
+      const leader = state.ducks[0];
+      leader.targetX = wx;
+      leader.targetY = wy;
+      leader.dir = wx < leader.x ? -1 : 1;
+    } else if (state.activeSquad === 'all') {
+      const leader = state.ducks[0];
+      leader.targetX = wx;
+      leader.targetY = wy;
+      Object.keys(state.squadTargets).forEach(k => state.squadTargets[k] = { x: wx, y: wy });
+      showToast('Вся армия отправлена в точку!');
+    } else {
+      state.squadTargets[state.activeSquad] = { x: wx, y: wy };
+      const sq = SQUADS.find(s => s.id === state.activeSquad);
+      showToast(`Отряд «${sq ? sq.name : ''}» выдвинулся!`);
+    }
+    return;
+  }
+
+  const limits = {
+    house: 100, farm: 50, med: 50, incubator: 30,
+    castle: 10, barracks: 30, tower: 30, forge: 20,
+    archery: 20, granary: 20, fence: 9999
+  };
+  const costs = {
+    farm: 100, house: 80, incubator: 160, castle: 250,
+    med: 90, barracks: 120, tower: 150, forge: 180,
+    archery: 170, granary: 140, fence: 20
+  };
+  const hps = {
+    farm: 200, house: 220, incubator: 260, castle: 650,
+    med: 200, barracks: 320, tower: 380, forge: 340,
+    archery: 300, granary: 280, fence: 260
+  };
+
+  if (state.buildings.filter(b => b.type === state.mode).length >= (limits[state.mode] || 50)) {
+    showToast('Достигнут лимит этих зданий!');
+    return;
+  }
+  const cost = costs[state.mode] || 100;
+  if (state.seeds < cost) {
+    showToast(`Нужно ${cost} зёрен!`);
+    return;
+  }
+
+  state.seeds -= cost;
+  state.buildings.push({ type: state.mode, x: wx, y: wy, hp: hps[state.mode] || 200, maxHp: hps[state.mode] || 200, timer: 0 });
+  playBuildSound();
+  state.score += 25 * DIFFICULTIES[state.difficulty].scoreMult;
+  checkAchievements();
+  saveGame();
+  showToast('Построено!');
+});
+
+function openModal(id) {
+  document.getElementById(id).style.display = 'flex';
+  if (id === 'modal-species') renderSpecies();
+  if (id === 'modal-diff') renderDiff();
+  if (id === 'modal-ach') renderAch();
+  if (id === 'modal-lb') renderLb();
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function renderSpecies() {
+  const el = document.getElementById('list-species');
+  el.innerHTML = DUCK_SPECIES.map(sp => `
+    <div class="card">
+      <div style="width:26px; height:26px; border-radius:50%; background:${sp.body}; border:2px solid #888; margin:0 auto;"></div>
+      <div style="font-weight:bold; font-size:12px;">${sp.name}</div>
+      <div style="font-size:11px; color:#e65100; font-weight:bold;">Шанс: ${sp.chance}</div>
+      <div style="font-size:10px; color:#555;">${sp.desc}</div>
+    </div>`).join('');
+}
+
+function renderDiff() {
+  const el = document.getElementById('list-diff');
+  el.innerHTML = Object.values(DIFFICULTIES).map(d => {
+    const sel = state.difficulty === d.id;
+    return `<div class="card">
+      <div style="font-weight:bold; font-size:14px;">${d.name} (Очки x${d.scoreMult})</div>
+      <div style="font-size:11px; color:#555;">${d.desc}</div>
+      <button class="action-pill ${sel ? 'active' : ''}"
+        onclick="state.difficulty='${d.id}'; renderDiff(); saveGame(); showToast('Сложность: ${d.name}');">
+        ${sel ? 'Выбрана' : 'Выбрать'}
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function renderAch() {
+  const el = document.getElementById('list-ach');
+  el.innerHTML = ACHIEVEMENTS.map(a => {
+    const done = state.unlockedAch.includes(a.id);
+    return `<div class="card" style="border-color:${done ? '#ffb300' : '#ddd'}; opacity:${done ? 1 : 0.65};">
+      <div style="font-weight:bold; font-size:12px;">${done ? '[Выполнено]' : '[Закрыто]'} ${a.name}</div>
+      <div style="font-size:11px; color:#555;">${a.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderLb() {
+  const el = document.getElementById('list-lb');
+  const lb = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+  if (lb.length === 0) { el.innerHTML = '<div style="text-align:center;">Рекордов пока нет!</div>'; return; }
+  el.innerHTML = lb.map((r, i) => `
+    <div class="card" style="flex-direction:row; justify-content:space-between; align-items:center;">
+      <div><strong>#${i + 1}</strong> ${r.diff} (${r.date})</div>
+      <div>Уток: ${r.ducks} | Перер: ${r.rebirths} | Очки: <strong>${r.score}</strong></div>
+    </div>`).join('');
+}
 function resize() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
@@ -173,807 +773,790 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playQuack(pitch = 1) {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(310 * pitch, audioCtx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(150 * pitch, audioCtx.currentTime + 0.14);
-  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.16);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.16);
-}
+function spawnGoose() {
+  const diff = DIFFICULTIES[state.difficulty];
+  const count = 1 + Math.floor(Math.random() * (state.rebirths + 2));
+  for (let i = 0; i < count; i++) {
+    let pool = [GOOSE_TYPES[0], GOOSE_TYPES[1]];
+    if (state.rebirths >= 1 || state.difficulty !== 'easy') pool.push(GOOSE_TYPES[2]);
+    if (state.worldId !== 'valley') pool.push(GOOSE_TYPES[3]);
+    if (Math.random() < 0.15) pool.push(GOOSE_TYPES[4]);
 
-const PRICES = {
-  speed: 50,
-  duck: 100,
-  farmer: 60,
-  knight: 80,
-  medic: 70,
-  farm: 100,
-  house: 80,
-  med: 120,
-  fence: 20
-};
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const sx = state.raiderVillage.x + (Math.random() * 110 - 55);
+    const sy = state.raiderVillage.y + (Math.random() * 110 - 55);
 
-const state = {
-  seeds: 100,
-  speedLvl: 1,
-  rebirths: 0,
-  mult: 1,
-  dayTimer: 0,
-  isNight: false,
-  weather: 'clear',
-  weatherTimer: 1800
-};
-
-const player = {
-  x: 600,
-  y: 600,
-  size: 22,
-  speed: 4,
-  hp: 150,
-  maxHp: 150,
-  dmg: 20,
-  dir: 1,
-  waddle: 0,
-  quackTimer: 0,
-  attackCd: 0
-};
-let helpers = [];
-let farms = [];
-let seedsOnBeds = [];
-let houses = [];
-let medStations = [];
-let fences = [];
-let enemies = [];
-let gooseHuts = [];
-let particles = [];
-let raindrops = [];
-
-const ponds = [
-  { x: 450, y: 850, rx: 180, ry: 120 },
-  { x: 1400, y: 500, rx: 240, ry: 160 },
-  { x: 1100, y: 1800, rx: 200, ry: 150 },
-  { x: 2200, y: 900, rx: 190, ry: 190 }
-];
-
-const trees = [];
-for (let i = 0; i < 90; i++) {
-  const tx = 100 + Math.random() * (WORLD_W - 200);
-  const ty = 100 + Math.random() * (WORLD_H - 200);
-  if (!ponds.some(p => Math.hypot(tx - p.x, ty - p.y) < p.rx + 60)) {
-    trees.push({ x: tx, y: ty, r: 22 + Math.random() * 14 });
+    state.geese.push({
+      x: sx, y: sy, type: tpl.id, name: tpl.name,
+      body: tpl.body, wing: tpl.wing,
+      hp: Math.round(tpl.hp * diff.hpMult), maxHp: Math.round(tpl.hp * diff.hpMult),
+      dmg: tpl.dmg * diff.dmgMult, spd: tpl.spd, scale: tpl.scale,
+      reward: tpl.reward, dir: -1, atkTimer: 0, animPhase: Math.random() * 6
+    });
   }
 }
 
-function initGooseVillage() {
-  gooseHuts = [
-    { x: 2450, y: 2350, hp: 300, maxHp: 300, spawnTimer: 0 },
-    { x: 2680, y: 2420, hp: 300, maxHp: 300, spawnTimer: 200 },
-    { x: 2520, y: 2650, hp: 300, maxHp: 300, spawnTimer: 400 },
-    { x: 2750, y: 2680, hp: 400, maxHp: 400, spawnTimer: 100 }
-  ];
-  for (let i = 0; i < 6; i++) {
-    spawnGoose(2550 + (Math.random() - 0.5) * 300, 2550 + (Math.random() - 0.5) * 300, false);
+function update(dt) {
+  if (state.inMenu) return;
+  const mapObj = MAPS[state.worldId] || MAPS.valley;
+  state.timeOfDay = (state.timeOfDay + dt / 600) % 1;
+
+  state.weatherTimer -= dt;
+  if (state.weatherTimer <= 0) {
+    state.weather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+    state.weatherTimer = 50 + Math.random() * 30;
+    showToast(`Погода: ${state.weather.name}`);
   }
-}
 
-function spawnGoose(x, y, isRaider = false) {
-  enemies.push({
-    x, y,
-    size: 23,
-    hp: 90,
-    maxHp: 90,
-    dmg: 12,
-    speed: 2.3,
-    dir: -1,
-    waddle: 0,
-    attackCd: 0,
-    isRaider
-  });
-}
+  // Мирные гуси в королевстве (не нападают, но защищаются, если их атаковать)
+  for (let i = state.peacefulGeese.length - 1; i >= 0; i--) {
+    const pg = state.peacefulGeese[i];
+    if (pg.hp <= 0) {
+      state.seeds += 60;
+      state.score += 100;
+      state.peacefulGeese.splice(i, 1);
+      continue;
+    }
 
-initGooseVillage();
+    if (state.kingdomAngry) {
+      const targetDuck = state.ducks.find(d => Math.hypot(d.x - state.peacefulKingdom.x, d.y - state.peacefulKingdom.y) < 340);
+      if (targetDuck) {
+        const dx = targetDuck.x - pg.x, dy = targetDuck.y - pg.y, dist = Math.hypot(dx, dy);
+        if (dist > 28) {
+          pg.x += (dx / dist) * 85 * dt;
+          pg.y += (dy / dist) * 85 * dt;
+          pg.dir = dx < 0 ? -1 : 1;
+          pg.animPhase += dt * 10;
+        }
+        pg.atkTimer -= dt;
+        if (pg.atkTimer <= 0 && dist <= 38) {
+          targetDuck.hp -= 16;
+          pg.atkTimer = 0.9;
+        }
+        continue;
+      }
+    }
 
-for (let i = 0; i < 120; i++) {
-  raindrops.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, l: 10 + Math.random() * 10 });
-}
-
-const keys = {};
-let mouseTarget = null;
-
-window.addEventListener('keydown', e => {
-  keys[e.code] = true;
-  mouseTarget = null;
-  if (e.code === 'Space') {
-    player.quackTimer = 35;
-    playQuack(1);
-    playerAttack();
+    pg.timer -= dt;
+    if (pg.timer <= 0) {
+      pg.timer = 2.5 + Math.random() * 3;
+      const a = Math.random() * Math.PI * 2;
+      pg.tx = state.peacefulKingdom.x + Math.cos(a) * (40 + Math.random() * 140);
+      pg.ty = state.peacefulKingdom.y + Math.sin(a) * (40 + Math.random() * 140);
+    }
+    const dx = pg.tx - pg.x, dy = pg.ty - pg.y, dist = Math.hypot(dx, dy);
+    if (dist > 5) {
+      pg.x += (dx / dist) * 45 * dt;
+      pg.y += (dy / dist) * 45 * dt;
+      pg.dir = dx < 0 ? -1 : 1;
+      pg.animPhase += dt * 8;
+    }
   }
-});
-window.addEventListener('keyup', e => keys[e.code] = false);
 
-function setMoveTarget(clientX, clientY) {
-  const camX = player.x - canvas.width / 2;
-  const camY = player.y - canvas.height / 2;
-  mouseTarget = { x: clientX + camX, y: clientY + camY };
-}
+  // Производство зёрен на фермах
+  const farms = state.buildings.filter(b => b.type === 'farm');
+  if (farms.length > 0) {
+    state.farmTimer += dt;
+    if (state.farmTimer >= 3.0) {
+      state.farmTimer = 0;
+      const mult = (1 + state.rebirths * 0.5) * state.weather.mult * mapObj.farmBonus;
+      farms.forEach(f => {
+        if (state.seedItems.length < 180) {
+          state.seedItems.push({
+            x: f.x + (Math.random() * 54 - 27),
+            y: f.y + (Math.random() * 54 - 27),
+            val: Math.round(8 * mult)
+          });
+        }
+      });
+    }
+  }
 
-canvas.addEventListener('mousedown', e => setMoveTarget(e.clientX, e.clientY));
-canvas.addEventListener('touchstart', e => {
-  if (e.touches.length > 0) setMoveTarget(e.touches[0].clientX, e.touches[0].clientY);
-}, { passive: true });
-canvas.addEventListener('touchmove', e => {
-  if (e.touches.length > 0) setMoveTarget(e.touches[0].clientX, e.touches[0].clientY);
-}, { passive: true });
-function playerAttack() {
-  if (player.attackCd > 0) return;
-  player.attackCd = 20;
-  const dmg = player.dmg * state.mult;
-  enemies.forEach(en => {
-    if (Math.hypot(player.x - en.x, player.y - en.y) < 75) {
-      en.hp -= dmg;
-      addParticles(en.x, en.y, '#ff5252');
+  // Работа зданий (Медпункты, Замки, Инкубаторы, Башни)
+  const barracks = state.buildings.filter(b => b.type === 'barracks').length;
+  const forges = state.buildings.filter(b => b.type === 'forge').length;
+  const meleeMult = 1 + barracks * 0.15 + forges * 0.25;
+
+  state.buildings.forEach(b => {
+    if (b.type === 'med') {
+      state.ducks.forEach(d => {
+        if (Math.hypot(d.x - b.x, d.y - b.y) < 120) d.hp = Math.min(d.maxHp, d.hp + 15 * dt);
+      });
+    } else if (b.type === 'castle') {
+      state.ducks.forEach(d => {
+        if (Math.hypot(d.x - b.x, d.y - b.y) < 180) d.hp = Math.min(d.maxHp, d.hp + 22 * dt);
+      });
+    } else if (b.type === 'incubator') {
+      b.timer += dt;
+      if (b.timer >= 14.0) {
+        b.timer = 0;
+        const res = spawnRandomDuckAt(b.x, b.y);
+        if (res) { playHatchSound(); checkAchievements(); }
+      }
+    } else if (b.type === 'tower') {
+      b.timer -= dt;
+      if (b.timer <= 0 && state.geese.length > 0) {
+        const near = state.geese.find(g => Math.hypot(g.x - b.x, g.y - b.y) < 280);
+        if (near) {
+          b.timer = 1.0;
+          state.projectiles.push({ x: b.x, y: b.y, tx: near.x, ty: near.y, dmg: 30 * meleeMult });
+        }
+      }
     }
   });
-  gooseHuts.forEach(hut => {
-    if (Math.hypot(player.x - hut.x, player.y - hut.y) < 90) {
-      hut.hp -= dmg;
-      addParticles(hut.x, hut.y, '#ffa726');
+  state.gooseTimer -= dt;
+  if (state.gooseTimer <= 0) {
+    spawnGoose();
+    state.gooseTimer = DIFFICULTIES[state.difficulty].spawnTime;
+  }
+
+  const archeries = state.buildings.filter(b => b.type === 'archery').length;
+  const granaries = state.buildings.filter(b => b.type === 'granary').length;
+  const rangeMult = 1 + archeries * 0.25;
+  const seedMult = 1 + granaries * 0.20;
+  const baseSpd = (125 + (state.speedLvl - 1) * 18) * mapObj.spdBonus;
+  const leader = state.ducks[0];
+
+  state.ducks.forEach((d, idx) => {
+    const sp = DUCK_SPECIES.find(x => x.id === d.species) || DUCK_SPECIES[0];
+    let tx = leader.targetX, ty = leader.targetY;
+
+    if (idx > 0) {
+      let sqKey = 'farmers';
+      if (d.role === 'knight' || d.role === 'scout') sqKey = 'knights';
+      else if (d.role === 'medic') sqKey = 'medics';
+      else if (d.role === 'archer') sqKey = 'archers';
+      else if (d.role === 'berserk') sqKey = 'berserks';
+
+      const customTarget = state.squadTargets[sqKey];
+
+      if (customTarget) {
+        tx = customTarget.x + Math.cos(idx * 1.7) * 35;
+        ty = customTarget.y + Math.sin(idx * 1.7) * 35;
+      } else {
+        if (d.role === 'farmer') {
+          if (state.seedItems.length > 0) {
+            const sItem = state.seedItems[idx % state.seedItems.length];
+            tx = sItem.x; ty = sItem.y;
+          } else {
+            tx = leader.x + Math.cos(idx * 1.5) * 65;
+            ty = leader.y + Math.sin(idx * 1.5) * 65;
+          }
+        } else if (d.role === 'medic') {
+          const hurt = state.ducks.find(u => u.hp < u.maxHp);
+          if (hurt) { tx = hurt.x; ty = hurt.y; }
+          else { tx = leader.x - 45; ty = leader.y + Math.sin(idx) * 40; }
+        } else {
+          const enemy = state.geese.find(g => Math.hypot(g.x - d.x, g.y - d.y) < 350);
+          if (enemy) { tx = enemy.x; ty = enemy.y; }
+          else {
+            tx = leader.x + Math.cos(idx * 2.1) * 55;
+            ty = leader.y + Math.sin(idx * 2.1) * 55;
+          }
+        }
+      }
+    }
+
+    let vx = 0, vy = 0;
+    const dx = tx - d.x, dy = ty - d.y, dist = Math.hypot(dx, dy);
+    const stopDist = (d.role === 'archer' && state.geese.length > 0) ? 140 : 10;
+    if (dist > stopDist) {
+      const scoutBonus = d.role === 'scout' ? 1.35 : 1.0;
+      vx += (dx / dist) * baseSpd * sp.spd * scoutBonus;
+      vy += (dy / dist) * baseSpd * sp.spd * scoutBonus;
+    }
+
+    for (let j = 0; j < state.ducks.length; j++) {
+      if (idx === j) continue;
+      const other = state.ducks[j];
+      const odx = d.x - other.x, ody = d.y - other.y, odist = Math.hypot(odx, ody);
+      if (odist > 0.1 && odist < 32) {
+        vx += (odx / odist) * (32 - odist) * 5.5;
+        vy += (ody / odist) * (32 - odist) * 5.5;
+      }
+    }
+
+    if (Math.hypot(vx, vy) > 4) {
+      d.x = Math.max(30, Math.min(state.worldSize - 30, d.x + vx * dt));
+      d.y = Math.max(30, Math.min(state.worldSize - 30, d.y + vy * dt));
+      if (Math.abs(vx) > 5) d.dir = vx < 0 ? -1 : 1;
+      d.moving = true;
+      d.animPhase = (d.animPhase || 0) + dt * 14;
+    } else {
+      d.moving = false;
+      d.animPhase = (d.animPhase || 0) + dt * 3;
+    }
+
+    // Только Фермеры и Лидер собирают зёрна
+    if (d.role === 'farmer' || d.role === 'leader') {
+      for (let i = state.seedItems.length - 1; i >= 0; i--) {
+        if (Math.hypot(d.x - state.seedItems[i].x, d.y - state.seedItems[i].y) < 28) {
+          const spMult = sp.id === 'mallard' ? 2 : (sp.id === 'gold' ? 1.5 : 1);
+          state.seeds += Math.round(state.seedItems[i].val * spMult * seedMult);
+          state.seedItems.splice(i, 1);
+          if (idx === 0) playSeedSound();
+        }
+      }
+    }
+
+    // Медики лечат только раненых уток
+    if (d.role === 'medic') {
+      state.ducks.forEach(ally => {
+        if (ally.hp < ally.maxHp && Math.hypot(d.x - ally.x, d.y - ally.y) < 55) {
+          ally.hp = Math.min(ally.maxHp, ally.hp + 20 * dt);
+        }
+      });
+      return;
+    }
+
+    // Бой с разбойниками и защита мирного королевства, если игрок послал туда войска
+    d.atkTimer -= dt;
+    if (d.atkTimer <= 0) {
+      if (d.role === 'archer') {
+        const rangeTarget = state.geese.find(g => Math.hypot(d.x - g.x, d.y - g.y) < 210);
+        if (rangeTarget) {
+          state.projectiles.push({ x: d.x, y: d.y, tx: rangeTarget.x, ty: rangeTarget.y, dmg: sp.dmg * rangeMult });
+          d.atkTimer = 1.1;
+        }
+      } else if (d.role !== 'farmer') {
+        const meleeTarget = state.geese.find(g => Math.hypot(d.x - g.x, d.y - g.y) < 44);
+        if (meleeTarget) {
+          const berserkBonus = d.role === 'berserk' ? 2.1 : 1.5;
+          meleeTarget.hp -= sp.dmg * meleeMult * berserkBonus;
+          d.atkTimer = d.role === 'berserk' ? 0.55 : 0.7;
+        } else {
+          const pGoose = state.peacefulGeese.find(pg => Math.hypot(d.x - pg.x, d.y - pg.y) < 44);
+          if (pGoose && (state.kingdomAngry || state.squadTargets.knights || state.squadTargets.berserks)) {
+            pGoose.hp -= sp.dmg * meleeMult;
+            state.kingdomAngry = true;
+            d.atkTimer = 0.75;
+          }
+        }
+      }
     }
   });
-}
-
-function buy(type) {
-  const cost = PRICES[type];
-  if (state.seeds < cost) return;
-
-  if (type === 'speed') {
-    if (state.speedLvl >= 10) return;
-    state.seeds -= cost;
-    state.speedLvl++;
-    player.speed += 0.6;
-    playQuack(1.2);
-  } else if (type === 'duck') {
-    if (helpers.length >= 100) return;
-    state.seeds -= cost;
-    helpers.push({
-      x: player.x + (Math.random() - 0.5) * 40,
-      y: player.y + (Math.random() - 0.5) * 40,
-      role: 'worker',
-      size: 15,
-      hp: 60,
-      maxHp: 60,
-      dmg: 5,
-      speed: 2.8,
-      dir: 1,
-      waddle: 0,
-      cd: 0
-    });
-    playQuack(1.4);
-  } else if (type === 'farmer') {
-    const d = helpers.find(h => h.role === 'worker');
-    if (!d) return;
-    state.seeds -= cost;
-    d.role = 'farmer';
-    d.maxHp = 80;
-    d.hp = 80;
-    d.speed = 3.2;
-    playQuack(1.3);
-  } else if (type === 'knight') {
-    const d = helpers.find(h => h.role === 'worker');
-    if (!d) return;
-    state.seeds -= cost;
-    d.role = 'knight';
-    d.maxHp = 220;
-    d.hp = 220;
-    d.dmg = 22;
-    d.size = 18;
-    playQuack(0.8);
-  } else if (type === 'medic') {
-    const d = helpers.find(h => h.role === 'worker');
-    if (!d) return;
-    state.seeds -= cost;
-    d.role = 'medic';
-    d.maxHp = 90;
-    d.hp = 90;
-    playQuack(1.5);
-  } else if (type === 'farm') {
-    if (farms.length >= 50) return;
-    state.seeds -= cost;
-    farms.push({ x: player.x, y: player.y + 25, growTimer: 0 });
-    playQuack(1.0);
-  } else if (type === 'house') {
-    if (houses.length >= 100) return;
-    state.seeds -= cost;
-    houses.push({
-      x: player.x,
-      y: player.y - 30,
-      style: Math.floor(Math.random() * 4),
-      timer: 0
-    });
-    playQuack(0.95);
-  } else if (type === 'med') {
-    if (medStations.length >= 50) return;
-    state.seeds -= cost;
-    medStations.push({ x: player.x, y: player.y - 30 });
-    playQuack(1.1);
-  } else if (type === 'fence') {
-    state.seeds -= cost;
-    fences.push({ x: player.x, y: player.y + 20, hp: 150 });
-    playQuack(0.9);
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const p = state.projectiles[i];
+    const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
+    if (dist < 14) {
+      const hit = state.geese.find(g => Math.hypot(g.x - p.x, g.y - p.y) < 38);
+      if (hit) hit.hp -= p.dmg;
+      state.projectiles.splice(i, 1);
+    } else {
+      p.x += (dx / dist) * 400 * dt;
+      p.y += (dy / dist) * 400 * dt;
+    }
   }
-  updateUI();
-}
-function doRebirth() {
-  if (state.seeds < 1000) return;
-  state.rebirths++;
-  state.mult = 1 + state.rebirths * 0.5;
-  state.seeds = 100;
-  state.speedLvl = 1;
-  player.speed = 4;
-  player.hp = player.maxHp;
-  player.x = 600;
-  player.y = 600;
-  helpers = [];
-  farms = [];
-  seedsOnBeds = [];
-  houses = [];
-  medStations = [];
-  fences = [];
-  enemies = [];
-  initGooseVillage();
-  playQuack(1.6);
-  updateUI();
-}
 
-function updateUI() {
-  document.getElementById('seeds').textContent = Math.floor(state.seeds);
-  document.getElementById('hp').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
-  document.getElementById('ducks').textContent = helpers.length;
-  document.getElementById('houses').textContent = houses.length;
-  document.getElementById('farms').textContent = farms.length;
-  document.getElementById('meds').textContent = medStations.length;
-  document.getElementById('spd').textContent = state.speedLvl;
-  document.getElementById('rebirths').textContent = state.rebirths;
-  document.getElementById('mult').textContent = state.mult.toFixed(1);
+  for (let i = state.geese.length - 1; i >= 0; i--) {
+    const g = state.geese[i];
+    if (g.hp <= 0) {
+      state.seeds += Math.round(g.reward * (1 + state.rebirths * 0.5));
+      state.geeseKilled++;
+      state.score += g.reward * 2 * DIFFICULTIES[state.difficulty].scoreMult;
+      state.geese.splice(i, 1);
+      checkAchievements();
+      continue;
+    }
 
-  const wNames = { clear: 'Ясно ☀️', rain: 'Дождь 🌧️', fog: 'Туман 🌫️' };
-  document.getElementById('weatherText').textContent = wNames[state.weather];
-  document.getElementById('timeText').textContent = state.isNight ? 'Ночь 🌙' : 'День ☀️';
-
-  const hasWorker = helpers.some(h => h.role === 'worker');
-  document.getElementById('btnSpeed').disabled = state.seeds < PRICES.speed || state.speedLvl >= 10;
-  document.getElementById('btnDuck').disabled = state.seeds < PRICES.duck || helpers.length >= 100;
-  document.getElementById('btnFarmer').disabled = state.seeds < PRICES.farmer || !hasWorker;
-  document.getElementById('btnKnight').disabled = state.seeds < PRICES.knight || !hasWorker;
-  document.getElementById('btnMedic').disabled = state.seeds < PRICES.medic || !hasWorker;
-  document.getElementById('btnFarm').disabled = state.seeds < PRICES.farm || farms.length >= 50;
-  document.getElementById('btnHouse').disabled = state.seeds < PRICES.house || houses.length >= 100;
-  document.getElementById('btnMed').disabled = state.seeds < PRICES.med || medStations.length >= 50;
-  document.getElementById('btnFence').disabled = state.seeds < PRICES.fence;
-  document.getElementById('btnRebirth').disabled = state.seeds < 1000;
-}
-
-function addParticles(x, y, color) {
-  for (let i = 0; i < 5; i++) {
-    particles.push({
-      x, y,
-      vx: (Math.random() - 0.5) * 4,
-      vy: (Math.random() - 0.5) * 4,
-      life: 20,
-      color
+    // Враги из мини-деревушки атакуют ближайшую утку
+    let target = state.ducks[0];
+    let minD = Math.hypot(target.x - g.x, target.y - g.y);
+    state.ducks.forEach(d => {
+      const distD = Math.hypot(d.x - g.x, d.y - g.y);
+      if (distD < minD) { minD = distD; target = d; }
     });
+
+    const dx = target.x - g.x, dy = target.y - g.y, dist = Math.hypot(dx, dy);
+    const fence = state.buildings.find(b => b.type === 'fence' && Math.hypot(g.x - b.x, g.y - b.y) < 28);
+    const spd = fence ? g.spd * 0.2 : g.spd;
+
+    if (dist > 25) {
+      g.x += (dx / dist) * spd * dt;
+      g.y += (dy / dist) * spd * dt;
+      g.dir = dx < 0 ? -1 : 1;
+      g.animPhase = (g.animPhase || 0) + dt * 12;
+    }
+
+    g.atkTimer -= dt;
+    if (g.atkTimer <= 0) {
+      g.atkTimer = 1.0;
+      if (fence) fence.hp -= g.dmg;
+      else if (dist <= 35) target.hp -= g.dmg;
+    }
   }
-}
 
-function isInPond(x, y) {
-  return ponds.some(p => ((x - p.x) ** 2) / (p.rx ** 2) + ((y - p.y) ** 2) / (p.ry ** 2) <= 1);
-}
+  for (let i = state.quackWaves.length - 1; i >= 0; i--) {
+    const w = state.quackWaves[i];
+    w.r += 320 * dt;
+    w.alpha -= 2.2 * dt;
+    if (w.alpha <= 0) state.quackWaves.splice(i, 1);
+  }
 
-function drawHpBar(x, y, w, hp, maxHp, color = '#4caf50') {
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(x - w / 2, y, w, 5);
-  ctx.fillStyle = color;
-  ctx.fillRect(x - w / 2, y, w * Math.max(0, hp / maxHp), 5);
+  state.buildings = state.buildings.filter(b => b.hp > 0);
+  for (let i = state.ducks.length - 1; i >= 1; i--) {
+    if (state.ducks[i].hp <= 0) state.ducks.splice(i, 1);
+  }
+  if (state.ducks[0].hp <= 0) {
+    state.ducks[0].hp = state.ducks[0].maxHp;
+    state.ducks[0].x = 1500; state.ducks[0].y = 1500;
+    showToast('Лидер возродился у пруда!');
+  }
+
+  state.camera.x = Math.max(0, Math.min(state.worldSize - canvas.width, leader.x - canvas.width / 2));
+  state.camera.y = Math.max(0, Math.min(state.worldSize - canvas.height, leader.y - canvas.height / 2));
+
+  document.getElementById('ui-seeds').innerText = Math.floor(state.seeds);
+  document.getElementById('ui-hp').innerText = `${Math.ceil(leader.hp)}/${leader.maxHp}`;
+  document.getElementById('ui-ducks').innerText = state.ducks.length;
+  document.getElementById('ui-maxducks').innerText = getMaxDucks();
+  document.getElementById('ui-spd').innerText = state.speedLvl;
+  document.getElementById('ui-houses').innerText = state.buildings.filter(b => b.type === 'house').length;
+  document.getElementById('ui-farms').innerText = farms.length;
+  document.getElementById('ui-inc').innerText = state.buildings.filter(b => b.type === 'incubator').length;
+  document.getElementById('ui-rebirth').innerText = `${state.rebirths} (x${(1 + state.rebirths * 0.5).toFixed(1)})`;
+
+  const period = (state.timeOfDay >= 0.25 && state.timeOfDay < 0.75) ? 'День' : 'Ночь';
+  document.getElementById('ui-env').innerText = `${state.weather.name} | ${period} | ${mapObj.name}`;
+
+  const reqReb = 1000 + state.rebirths * 500;
+  const rBtn = document.getElementById('btn-rebirth');
+  rBtn.innerText = `Перерожд. (${reqReb})`;
+  if (state.seeds >= reqReb) rBtn.classList.add('ready');
+  else rBtn.classList.remove('ready');
 }
-function drawBird(b, type) {
+function drawTitleScreen() {
+  const mapObj = MAPS[state.worldId] || MAPS.valley;
+  const w = canvas.width, h = canvas.height;
+  const cx = w / 2, cy = h * 0.36;
+
+  ctx.fillStyle = '#81d4fa';
+  ctx.fillRect(0, 0, w, h * 0.55);
+  ctx.fillStyle = mapObj.grass;
+  ctx.fillRect(0, h * 0.5, w, h * 0.5);
+
+  // Пруд с песочным берегом на фоне замка
+  ctx.fillStyle = mapObj.sand;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 95, 190, 48, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = mapObj.water;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 95, 155, 34, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Векторный замок в центре
   ctx.save();
-  ctx.translate(b.x, b.y);
-  const inWater = isInPond(b.x, b.y);
+  ctx.translate(cx, cy);
 
-  if (inWater) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, b.size * 0.4, b.size * 1.1, b.size * 0.4, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  ctx.fillStyle = '#fff8e1'; ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 3;
+  ctx.fillRect(-115, -35, 44, 100); ctx.strokeRect(-115, -35, 44, 100);
+  ctx.fillRect(71, -35, 44, 100); ctx.strokeRect(71, -35, 44, 100);
 
-  ctx.rotate(Math.sin(b.waddle) * 0.12);
-  ctx.scale(b.dir, 1);
-  const s = b.size;
+  ctx.fillStyle = '#e53935';
+  ctx.beginPath(); ctx.moveTo(-123, -35); ctx.lineTo(-93, -78); ctx.lineTo(-63, -35); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(63, -35); ctx.lineTo(93, -78); ctx.lineTo(123, -35); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  if (!inWater) {
-    const fOff = Math.sin(b.waddle) * 3;
-    ctx.fillStyle = type === 'goose' ? '#d84315' : '#ff6d00';
-    ctx.beginPath();
-    ctx.ellipse(-s * 0.2 + fOff, s * 0.6, s * 0.24, s * 0.11, 0, 0, Math.PI * 2);
-    ctx.ellipse(s * 0.2 - fOff, s * 0.6, s * 0.24, s * 0.11, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.fillStyle = '#fffdf0';
+  ctx.fillRect(-71, -15, 142, 80); ctx.strokeRect(-71, -15, 142, 80);
+  ctx.fillRect(-32, -65, 64, 50); ctx.strokeRect(-32, -65, 64, 50);
 
-  ctx.fillStyle = type === 'goose' ? '#cfd8dc' : '#ffffff';
-  ctx.strokeStyle = '#90a4ae';
+  ctx.fillStyle = '#ff7043';
+  ctx.beginPath(); ctx.moveTo(-42, -65); ctx.lineTo(0, -115); ctx.lineTo(42, -65); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#ffd54f';
+  ctx.beginPath(); ctx.moveTo(0, -115); ctx.lineTo(0, -142); ctx.lineTo(26, -134); ctx.lineTo(0, -126); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#6d4c41';
+  ctx.beginPath(); ctx.arc(0, 35, 22, Math.PI, 0); ctx.lineTo(22, 65); ctx.lineTo(-22, 65); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.restore();
+
+  // Надпись «Утиная империя 2»
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 34px "Segoe UI", sans-serif';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#3e2723';
+  ctx.strokeText('Утиная империя 2', cx, h * 0.13);
+  ctx.fillStyle = '#ffd54f';
+  ctx.fillText('Утиная империя 2', cx, h * 0.13);
+  ctx.restore();
+}
+function drawCuteDuck(d) {
+  const sp = DUCK_SPECIES.find(x => x.id === d.species) || DUCK_SPECIES[0];
+  const ph = d.animPhase || 0;
+  const bob = d.moving ? Math.abs(Math.sin(ph)) * 3 : Math.sin(ph) * 1;
+  const foot1 = d.moving ? Math.sin(ph) * 5 : 0;
+  const foot2 = d.moving ? -Math.sin(ph) * 5 : 0;
+  const wingFlap = d.moving ? Math.sin(ph * 1.5) * 0.25 : 0;
+
+  ctx.save();
+  ctx.translate(d.x, d.y);
+  ctx.scale(d.dir, 1);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.14)';
+  ctx.beginPath(); ctx.ellipse(0, 15, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#ff9800';
+  ctx.beginPath(); ctx.ellipse(-5 + foot1, 14, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(4 + foot2, 14, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = sp.body;
+  ctx.strokeStyle = '#757575';
   ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.ellipse(-s * 0.1, s * 0.15, s * 0.85, s * 0.58, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-2, 4 - bob, 17, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-  const headY = type === 'goose' ? -s * 0.75 : -s * 0.45;
-  if (type === 'goose') {
-    ctx.fillRect(s * 0.18, -s * 0.75, s * 0.3, s * 0.65);
-  }
-  ctx.beginPath();
-  ctx.arc(s * 0.35, headY, s * 0.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  ctx.save();
+  ctx.translate(-4, 4 - bob);
+  ctx.rotate(wingFlap);
+  ctx.fillStyle = sp.wing;
+  ctx.beginPath(); ctx.ellipse(0, 0, 9, 5.5, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
 
-  ctx.fillStyle = type === 'goose' ? '#ff3d00' : '#ff9100';
-  ctx.beginPath();
-  ctx.ellipse(s * 0.85, headY + 2, s * 0.38, s * 0.17, 0.1, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = sp.head || sp.body;
+  ctx.beginPath(); ctx.arc(10, -8 - bob, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-  ctx.fillStyle = type === 'goose' ? '#b71c1c' : '#212121';
-  ctx.beginPath();
-  ctx.arc(s * 0.5, headY - s * 0.1, s * 0.11, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = sp.beak;
+  ctx.beginPath(); ctx.ellipse(21, -7 - bob, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
 
-  if (b.role === 'farmer') {
-    ctx.fillStyle = '#fdd835';
+  ctx.fillStyle = '#111';
+  ctx.beginPath(); ctx.arc(13, -10 - bob, 2.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(13.8, -10.8 - bob, 0.9, 0, Math.PI * 2); ctx.fill();
+
+  if (sp.id === 'royal') {
+    ctx.fillStyle = '#ffd54f';
     ctx.beginPath();
-    ctx.ellipse(s * 0.35, headY - s * 0.4, s * 0.65, s * 0.16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(s * 0.1, headY - s * 0.65, s * 0.5, s * 0.25);
-  } else if (b.role === 'knight') {
-    ctx.fillStyle = '#90a4ae';
-    ctx.beginPath();
-    ctx.arc(s * 0.35, headY - s * 0.05, s * 0.54, Math.PI, 0);
-    ctx.fill();
-    ctx.fillStyle = '#eceff1';
-    ctx.fillRect(s * 0.6, -s * 0.2, 5, -s * 0.9);
-    ctx.fillStyle = '#ffb300';
-    ctx.fillRect(s * 0.45, -s * 0.2, s * 0.4, 4);
-  } else if (b.role === 'medic') {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(s * 0.12, headY - s * 0.68, s * 0.46, s * 0.28);
-    ctx.fillStyle = '#e53935';
-    ctx.fillRect(s * 0.31, headY - s * 0.63, 4, 10);
-    ctx.fillRect(s * 0.25, headY - s * 0.57, 10, 4);
+    ctx.moveTo(5, -18 - bob); ctx.lineTo(7, -24 - bob); ctx.lineTo(10, -19 - bob);
+    ctx.lineTo(13, -24 - bob); ctx.lineTo(15, -18 - bob); ctx.closePath(); ctx.fill();
   }
 
   ctx.restore();
-  drawHpBar(b.x, b.y - b.size * 1.4, b.size * 1.6, b.hp, b.maxHp, type === 'goose' ? '#f44336' : '#4caf50');
+
+  // Полоска HP
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(d.x - 14, d.y - 25, 28, 4);
+  ctx.fillStyle = '#4caf50';
+  ctx.fillRect(d.x - 14, d.y - 25, 28 * Math.max(0, d.hp / d.maxHp), 4);
+
+  // Цветной индикатор профессии над уткой
+  if (d.role !== 'leader') {
+    const profObj = PROFESSIONS.find(p => p.id === d.role);
+    ctx.fillStyle = profObj ? profObj.color : '#ffb300';
+    ctx.beginPath(); ctx.arc(d.x, d.y - 30, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawGooseModel(g, isPeaceful) {
+  const ph = g.animPhase || 0;
+  const bob = Math.abs(Math.sin(ph)) * 3;
+  const foot1 = Math.sin(ph) * 6;
+  const foot2 = -Math.sin(ph) * 6;
+  const sc = g.scale || 1.0;
+
+  ctx.save();
+  ctx.translate(g.x, g.y);
+  ctx.scale(g.dir * sc, sc);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.beginPath(); ctx.ellipse(0, 16, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#ff7043';
+  ctx.beginPath(); ctx.ellipse(-5 + foot1, 15, 5.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5 + foot2, 15, 5.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = isPeaceful ? '#ffffff' : g.body;
+  ctx.strokeStyle = '#607d8b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(-3, 5 - bob, 19, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = isPeaceful ? '#eceff1' : g.wing;
+  ctx.beginPath(); ctx.ellipse(-5, 5 - bob, 11, 7, -0.2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = isPeaceful ? '#ffffff' : g.body;
+  ctx.beginPath(); ctx.ellipse(11, -6 - bob, 7, 13, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(13, -16 - bob, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#ff7043';
+  ctx.beginPath(); ctx.ellipse(24, -15 - bob, 9, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (isPeaceful && !state.kingdomAngry) {
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.arc(15, -17 - bob, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.fillStyle = '#d50000';
+    ctx.beginPath(); ctx.arc(15, -17 - bob, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(11, -20 - bob); ctx.lineTo(18, -18 - bob); ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!isPeaceful || state.kingdomAngry) {
+    const barW = 32 * sc;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(g.x - barW / 2, g.y - 30 * sc, barW, 4);
+    ctx.fillStyle = '#f44336';
+    ctx.fillRect(g.x - barW / 2, g.y - 30 * sc, barW * Math.max(0, g.hp / g.maxHp), 4);
+  }
 }
 
-function drawHouse(h) {
+function drawPeacefulKingdom() {
+  const kx = state.peacefulKingdom.x, ky = state.peacefulKingdom.y;
   ctx.save();
-  ctx.translate(h.x, h.y);
-  const colors = [
-    { wall: '#ffe0b2', roof: '#ff7043' },
-    { wall: '#e1f5fe', roof: '#0288d1' },
-    { wall: '#f3e5f5', roof: '#8e24aa' },
-    { wall: '#d7ccc8', roof: '#5d4037' }
-  ];
-  const c = colors[h.style % 4];
-  ctx.fillStyle = c.wall;
+  ctx.translate(kx, ky);
+
+  ctx.fillStyle = '#f5e6c4';
+  ctx.beginPath(); ctx.arc(0, 0, 235, 0, Math.PI * 2); ctx.fill();
+
+  // Деревянный заборчик вокруг королевства
+  ctx.fillStyle = '#8d6e63';
   ctx.strokeStyle = '#4e342e';
   ctx.lineWidth = 2;
-  ctx.fillRect(-26, -20, 52, 40);
-  ctx.strokeRect(-26, -20, 52, 40);
-
-  ctx.fillStyle = c.roof;
-  ctx.beginPath();
-  if (h.style % 2 === 0) {
-    ctx.moveTo(-32, -20); ctx.lineTo(0, -48); ctx.lineTo(32, -20);
-  } else {
-    ctx.moveTo(-30, -20); ctx.lineTo(-18, -44); ctx.lineTo(18, -44); ctx.lineTo(30, -20);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    if (a > 0.3 && a < 1.1) continue;
+    const fx = Math.cos(a) * 218, fy = Math.sin(a) * 218;
+    ctx.fillRect(fx - 8, fy - 8, 16, 16);
+    ctx.strokeRect(fx - 8, fy - 8, 16, 16);
   }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
 
-  ctx.fillStyle = state.isNight ? '#ffee58' : '#81d4fa';
-  ctx.fillRect(-16, -8, 10, 10);
-  ctx.fillStyle = '#6d4c41';
-  ctx.fillRect(4, 2, 12, 18);
+  // Домики и центральная башня королевства гусей
+  const houses = [
+    { x: -100, y: -75, c: '#42a5f5' },
+    { x: 100, y: -75, c: '#42a5f5' },
+    { x: -115, y: 65, c: '#26a69a' },
+    { x: 110, y: 70, c: '#26a69a' },
+    { x: 0, y: -120, c: '#ffd54f' }
+  ];
+  houses.forEach(h => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(h.x - 24, h.y - 14, 48, 34);
+    ctx.strokeRect(h.x - 24, h.y - 14, 48, 34);
+    ctx.fillStyle = h.c;
+    ctx.beginPath(); ctx.moveTo(h.x - 30, h.y - 14); ctx.lineTo(h.x, h.y - 36); ctx.lineTo(h.x + 30, h.y - 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+
   ctx.restore();
 }
-function update() {
-  state.dayTimer++;
-  if (state.dayTimer >= 36000) {
-    state.dayTimer = 0;
-    state.isNight = !state.isNight;
-    updateUI();
-  }
-
-  state.weatherTimer--;
-  if (state.weatherTimer <= 0) {
-    const weathers = ['clear', 'clear', 'rain', 'fog'];
-    state.weather = weathers[Math.floor(Math.random() * weathers.length)];
-    state.weatherTimer = 1200 + Math.floor(Math.random() * 2400);
-    updateUI();
-  }
-
-  if (player.attackCd > 0) player.attackCd--;
-  if (player.quackTimer > 0) player.quackTimer--;
-
-  let dx = 0, dy = 0;
-  if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
-  if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
-  if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
-  if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
-
-  if (mouseTarget && dx === 0 && dy === 0) {
-    const dist = Math.hypot(mouseTarget.x - player.x, mouseTarget.y - player.y);
-    if (dist > 6) {
-      dx = (mouseTarget.x - player.x) / dist;
-      dy = (mouseTarget.y - player.y) / dist;
-    } else mouseTarget = null;
-  }
-
-  if (dx !== 0 || dy !== 0) {
-    const len = Math.hypot(dx, dy);
-    dx /= len; dy /= len;
-    const spd = isInPond(player.x, player.y) ? player.speed * 0.75 : player.speed;
-    player.x += dx * spd;
-    player.y += dy * spd;
-    if (dx > 0.1) player.dir = 1;
-    if (dx < -0.1) player.dir = -1;
-    player.waddle += 0.35;
-  } else player.waddle = 0;
-
-  player.x = Math.max(30, Math.min(WORLD_W - 30, player.x));
-  player.y = Math.max(30, Math.min(WORLD_H - 30, player.y));
-
-  farms.forEach(f => {
-    const hasFarmer = helpers.some(h => h.role === 'farmer' && Math.hypot(h.x - f.x, h.y - f.y) < 90);
-    f.growTimer += hasFarmer ? 2.5 : 1;
-    if (f.growTimer >= 160) {
-      f.growTimer = 0;
-      const countOnFarm = seedsOnBeds.filter(s => s.farm === f).length;
-      if (countOnFarm < 6) {
-        seedsOnBeds.push({
-          x: f.x - 24 + (countOnFarm % 3) * 24,
-          y: f.y - 10 + Math.floor(countOnFarm / 3) * 20,
-          farm: f,
-          val: Math.ceil(3 * state.mult)
-        });
-      }
-    }
-  });
-
-  houses.forEach(h => {
-    h.timer++;
-    if (h.timer >= 240) {
-      h.timer = 0;
-      state.seeds += Math.ceil(2 * state.mult);
-      addParticles(h.x, h.y - 35, '#ffd54f');
-    }
-  });
-
-  medStations.forEach(m => {
-    if (Math.hypot(player.x - m.x, player.y - m.y) < 110 && player.hp < player.maxHp) {
-      player.hp = Math.min(player.maxHp, player.hp + 0.15);
-    }
-    helpers.forEach(h => {
-      if (Math.hypot(h.x - m.x, h.y - m.y) < 110 && h.hp < h.maxHp) {
-        h.hp = Math.min(h.maxHp, h.hp + 0.2);
-      }
-    });
-  });
-
-  for (let i = helpers.length - 1; i >= 0; i--) {
-    const h = helpers[i];
-    if (h.hp <= 0) {
-      helpers.splice(i, 1);
-      continue;
-    }
-    if (h.cd > 0) h.cd--;
-
-    let tx = player.x + Math.cos(i) * 60;
-    let ty = player.y + Math.sin(i) * 60;
-
-    if (h.role === 'knight' && enemies.length > 0) {
-      let nearest = enemies[0];
-      let minD = Math.hypot(nearest.x - h.x, nearest.y - h.y);
-      enemies.forEach(en => {
-        const d = Math.hypot(en.x - h.x, en.y - h.y);
-        if (d < minD) { minD = d; nearest = en; }
-      });
-      if (minD < 500) {
-        tx = nearest.x; ty = nearest.y;
-        if (minD < 35 && h.cd <= 0) {
-          nearest.hp -= h.dmg * state.mult;
-          h.cd = 30;
-          addParticles(nearest.x, nearest.y, '#ff5252');
-        }
-      }
-    } else if (h.role === 'medic') {
-      const hurt = helpers.find(ally => ally.hp < ally.maxHp) || (player.hp < player.maxHp ? player : null);
-      if (hurt) {
-        tx = hurt.x; ty = hurt.y;
-        if (Math.hypot(hurt.x - h.x, hurt.y - h.y) < 45 && h.cd <= 0) {
-          hurt.hp = Math.min(hurt.maxHp, hurt.hp + 12);
-          h.cd = 40;
-          addParticles(hurt.x, hurt.y, '#69f0ae');
-        }
-      }
-    } else if (seedsOnBeds.length > 0) {
-      const targetSeed = seedsOnBeds[i % seedsOnBeds.length];
-      if (targetSeed) { tx = targetSeed.x; ty = targetSeed.y; }
-    }
-
-    const d = Math.hypot(tx - h.x, ty - h.y);
-    if (d > 8) {
-      h.x += ((tx - h.x) / d) * h.speed;
-      h.y += ((ty - h.y) / d) * h.speed;
-      h.dir = tx >= h.x ? 1 : -1;
-      h.waddle += 0.35;
-    }
-  }
-  for (let i = seedsOnBeds.length - 1; i >= 0; i--) {
-    const s = seedsOnBeds[i];
-    const collectedByPlayer = Math.hypot(player.x - s.x, player.y - s.y) < player.size + 12;
-    const collectedByDuck = helpers.some(h => Math.hypot(h.x - s.x, h.y - s.y) < h.size + 12);
-    if (collectedByPlayer || collectedByDuck) {
-      state.seeds += s.val;
-      addParticles(s.x, s.y, '#ffd54f');
-      seedsOnBeds.splice(i, 1);
-    }
-  }
-
-  for (let i = gooseHuts.length - 1; i >= 0; i--) {
-    const hut = gooseHuts[i];
-    if (hut.hp <= 0) {
-      state.seeds += 250;
-      addParticles(hut.x, hut.y, '#ffca28');
-      gooseHuts.splice(i, 1);
-      continue;
-    }
-    hut.spawnTimer++;
-    if (hut.spawnTimer >= 2700 && enemies.length < 18) {
-      hut.spawnTimer = 0;
-      spawnGoose(hut.x, hut.y + 30, true);
-    }
-  }
-
-  for (let i = enemies.length - 1; i >= 0; i--) {
-    const en = enemies[i];
-    if (en.hp <= 0) {
-      state.seeds += Math.ceil(25 * state.mult);
-      addParticles(en.x, en.y, '#ffd54f');
-      enemies.splice(i, 1);
-      continue;
-    }
-    if (en.attackCd > 0) en.attackCd--;
-
-    let target = player;
-    let minD = Math.hypot(player.x - en.x, player.y - en.y);
-    helpers.forEach(h => {
-      const d = Math.hypot(h.x - en.x, h.y - en.y);
-      if (d < minD) { minD = d; target = h; }
-    });
-
-    if (en.isRaider || minD < 380) {
-      if (minD > 30) {
-        let nx = en.x + ((target.x - en.x) / minD) * en.speed;
-        let ny = en.y + ((target.y - en.y) / minD) * en.speed;
-
-        const hitFence = fences.find(f => Math.hypot(f.x - nx, f.y - ny) < 28);
-        if (hitFence) {
-          if (en.attackCd <= 0) {
-            hitFence.hp -= en.dmg;
-            en.attackCd = 45;
-            if (hitFence.hp <= 0) fences = fences.filter(f => f !== hitFence);
-          }
-        } else {
-          en.x = nx; en.y = ny;
-          en.dir = target.x >= en.x ? 1 : -1;
-          en.waddle += 0.3;
-        }
-      } else if (en.attackCd <= 0) {
-        target.hp -= en.dmg;
-        en.attackCd = 45;
-        addParticles(target.x, target.y, '#ff1744');
-      }
-    }
-  }
-
-  if (player.hp <= 0) {
-    player.hp = player.maxHp;
-    player.x = 600;
-    player.y = 600;
-    state.seeds = Math.max(0, state.seeds - 50);
-  }
-
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx; p.y += p.vy; p.life--;
-    if (p.life <= 0) particles.splice(i, 1);
-  }
-
-  if (Math.random() < 0.2) updateUI();
-}
-function draw() {
-  const camX = player.x - canvas.width / 2;
-  const camY = player.y - canvas.height / 2;
-
+function drawBuilding(b) {
   ctx.save();
-  ctx.translate(-camX, -camY);
-
-  ctx.fillStyle = '#66bb6a';
-  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-
-  ctx.fillStyle = '#e6ce9a';
-  ctx.beginPath();
-  ctx.arc(2600, 2550, 520, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = '#1b5e20';
-  ctx.lineWidth = 12;
-  ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
-
-  ponds.forEach(p => {
-    ctx.fillStyle = '#29b6f6';
-    ctx.strokeStyle = '#fff59d';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  });
-
-  farms.forEach(f => {
-    ctx.fillStyle = '#5d4037';
-    ctx.strokeStyle = '#3e2723';
-    ctx.lineWidth = 2;
-    ctx.fillRect(f.x - 36, f.y - 22, 72, 44);
-    ctx.strokeRect(f.x - 36, f.y - 22, 72, 44);
-    ctx.strokeStyle = '#8d6e63';
-    ctx.beginPath();
-    ctx.moveTo(f.x - 32, f.y); ctx.lineTo(f.x + 32, f.y);
-    ctx.stroke();
-  });
-
-  seedsOnBeds.forEach(s => {
-    ctx.fillStyle = '#ffd54f';
-    ctx.strokeStyle = '#f57f17';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, 6, 4, 0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  });
-
-  fences.forEach(fn => {
+  ctx.translate(b.x, b.y);
+  if (b.type === 'farm') {
     ctx.fillStyle = '#8d6e63';
-    ctx.strokeStyle = '#3e2723';
-    ctx.lineWidth = 2;
-    ctx.fillRect(fn.x - 16, fn.y - 10, 32, 20);
-    ctx.strokeRect(fn.x - 16, fn.y - 10, 32, 20);
-  });
-
-  houses.forEach(drawHouse);
-  medStations.forEach(m => {
+    ctx.beginPath(); ctx.roundRect(-28, -28, 56, 56, 8); ctx.fill();
+    ctx.fillStyle = '#a5d6a7';
+    for (let r = -16; r <= 16; r += 16) ctx.fillRect(-20, r - 3, 40, 6);
+  } else if (b.type === 'house') {
+    ctx.fillStyle = '#ffe082';
+    ctx.fillRect(-22, -14, 44, 34);
+    ctx.fillStyle = '#e53935';
+    ctx.beginPath(); ctx.moveTo(-28, -14); ctx.lineTo(0, -34); ctx.lineTo(28, -14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6d4c41';
+    ctx.fillRect(-6, 4, 12, 16);
+  } else if (b.type === 'incubator') {
+    ctx.fillStyle = '#fff3e0';
+    ctx.strokeStyle = '#ff9800';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-24, -20, 48, 40, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (b.type === 'castle') {
+    ctx.fillStyle = '#fff8e1';
+    ctx.strokeStyle = '#8d6e63';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-38, -26, 76, 56); ctx.strokeRect(-38, -26, 76, 56);
+    ctx.fillStyle = '#ff7043';
+    ctx.beginPath(); ctx.moveTo(-44, -26); ctx.lineTo(-22, -52); ctx.lineTo(0, -26); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(22, -52); ctx.lineTo(44, -26); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd54f';
+    ctx.fillRect(-8, 6, 16, 24);
+  } else if (b.type === 'med') {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#e53935';
-    ctx.lineWidth = 3;
-    ctx.fillRect(m.x - 24, m.y - 20, 48, 38);
-    ctx.strokeRect(m.x - 24, m.y - 20, 48, 38);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-22, -22, 44, 44, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e53935';
-    ctx.fillRect(m.x - 4, m.y - 12, 8, 22);
-    ctx.fillRect(m.x - 11, m.y - 5, 22, 8);
-  });
-
-  gooseHuts.forEach(hut => {
+    ctx.fillRect(-4, -13, 8, 26);
+    ctx.fillRect(-13, -4, 26, 8);
+  } else if (b.type === 'barracks') {
     ctx.fillStyle = '#78909c';
-    ctx.strokeStyle = '#37474f';
-    ctx.lineWidth = 3;
+    ctx.fillRect(-24, -18, 48, 38);
+    ctx.fillStyle = '#37474f';
+    ctx.fillRect(-26, -24, 12, 8); ctx.fillRect(-6, -24, 12, 8); ctx.fillRect(14, -24, 12, 8);
+  } else if (b.type === 'tower') {
+    ctx.fillStyle = '#90a4ae';
+    ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffb300';
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+  } else if (b.type === 'forge') {
+    ctx.fillStyle = '#4e342e';
+    ctx.fillRect(-24, -18, 48, 36);
+    ctx.fillStyle = '#ff5722';
+    ctx.beginPath(); ctx.arc(0, 4, 10, 0, Math.PI * 2); ctx.fill();
+  } else if (b.type === 'archery') {
+    ctx.fillStyle = '#558b2f';
+    ctx.beginPath(); ctx.roundRect(-22, -22, 44, 44, 8); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#e53935';
+    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+  } else if (b.type === 'granary') {
+    ctx.fillStyle = '#fbc02d';
+    ctx.strokeStyle = '#f57f17'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (b.type === 'fence') {
+    ctx.fillStyle = '#8d6e63';
+    ctx.strokeStyle = '#4e342e';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-14, -14, 28, 28, 5); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSquadFlags() {
+  Object.entries(state.squadTargets).forEach(([sqKey, pos]) => {
+    if (!pos) return;
+    const sq = SQUADS.find(s => s.id === sqKey) || { color: '#ff9800' };
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.strokeStyle = sq.color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = sq.color;
+    ctx.fillRect(-2, -22, 3, 22);
+    ctx.beginPath(); ctx.moveTo(1, -22); ctx.lineTo(16, -16); ctx.lineTo(1, -10); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  });
+}
+function drawMinimap() {
+  const mw = 94, mh = 94;
+  const mx = canvas.width - mw - 8, my = 8;
+  const mapObj = MAPS[state.worldId] || MAPS.valley;
+
+  ctx.save();
+  ctx.fillStyle = mapObj.grass;
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 10); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = mapObj.water;
+  state.ponds.forEach(p => {
     ctx.beginPath();
-    ctx.arc(hut.x, hut.y, 38, Math.PI, 0);
+    ctx.arc(mx + (p.x / state.worldSize) * mw, my + (p.y / state.worldSize) * mh, (p.r / state.worldSize) * mw, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-    drawHpBar(hut.x, hut.y - 50, 70, hut.hp, hut.maxHp, '#ff5252');
   });
 
-  helpers.forEach(h => drawBird(h, 'duck'));
-  enemies.forEach(en => drawBird(en, 'goose'));
-  drawBird(player, 'duck');
+  // Мирное королевство гусей (синий квадрат)
+  ctx.fillStyle = '#29b6f6';
+  ctx.fillRect(mx + (state.peacefulKingdom.x / state.worldSize) * mw - 5, my + (state.peacefulKingdom.y / state.worldSize) * mh - 5, 10, 10);
 
-  trees.forEach(t => {
-    ctx.fillStyle = '#5d4037';
-    ctx.fillRect(t.x - 5, t.y, 10, 18);
-    ctx.fillStyle = '#2e7d32';
-    ctx.beginPath();
-    ctx.arc(t.x, t.y - 5, t.r, 0, Math.PI * 2);
-    ctx.fill();
+  // Враждебная мини-деревушка гусей (красный квадрат)
+  ctx.fillStyle = '#e53935';
+  ctx.fillRect(mx + (state.raiderVillage.x / state.worldSize) * mw - 4, my + (state.raiderVillage.y / state.worldSize) * mh - 4, 8, 8);
+
+  // Наши утки (белые точки)
+  ctx.fillStyle = '#fff';
+  state.ducks.forEach(d => {
+    ctx.fillRect(mx + (d.x / state.worldSize) * mw - 1.5, my + (d.y / state.worldSize) * mh - 1.5, 3, 3);
+  });
+  ctx.restore();
+}
+
+function draw() {
+  if (state.inMenu) {
+    drawTitleScreen();
+    return;
+  }
+
+  const mapObj = MAPS[state.worldId] || MAPS.valley;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(-state.camera.x, -state.camera.y);
+
+  ctx.fillStyle = mapObj.grass;
+  ctx.fillRect(0, 0, state.worldSize, state.worldSize);
+
+  // 6 прудов с песочными берегами
+  state.ponds.forEach(p => {
+    ctx.fillStyle = mapObj.sand;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 36, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = mapObj.water;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   });
 
-  particles.forEach(p => {
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-    ctx.fill();
+  // Мирное королевство гусей и враждебная деревушка
+  drawPeacefulKingdom();
+
+  ctx.fillStyle = '#a1887f';
+  ctx.beginPath(); ctx.arc(state.raiderVillage.x, state.raiderVillage.y, 110, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#546e7a';
+  ctx.beginPath(); ctx.arc(state.raiderVillage.x, state.raiderVillage.y - 25, 36, Math.PI, 0); ctx.fill();
+
+  state.buildings.forEach(drawBuilding);
+  drawSquadFlags();
+
+  // Золотые зёрнышки на фермах
+  state.seedItems.forEach(s => {
+    ctx.fillStyle = '#ffd54f';
+    ctx.strokeStyle = '#ff8f00';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(s.x, s.y, 5, 3, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+
+  state.quackWaves.forEach(w => {
+    ctx.strokeStyle = `rgba(255, 112, 67, ${w.alpha})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  state.peacefulGeese.forEach(pg => drawGooseModel(pg, true));
+  state.ducks.forEach(drawCuteDuck);
+  state.geese.forEach(g => drawGooseModel(g, false));
+
+  ctx.fillStyle = '#ffd54f';
+  state.projectiles.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill(); });
+
+  // Объёмные яркие деревья
+  state.trees.forEach(t => {
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.beginPath(); ctx.arc(t.x + 5, t.y + 8, t.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = mapObj.tree;
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = mapObj.treeLight;
+    ctx.beginPath(); ctx.arc(t.x - t.r * 0.25, t.y - t.r * 0.25, t.r * 0.65, 0, Math.PI * 2); ctx.fill();
   });
 
   ctx.restore();
-
-  if (state.weather === 'rain') {
-    ctx.strokeStyle = 'rgba(179, 229, 252, 0.6)';
-    ctx.lineWidth = 1.5;
-    raindrops.forEach(r => {
-      r.y += 10; r.x -= 2;
-      if (r.y > canvas.height) { r.y = 0; r.x = Math.random() * canvas.width; }
-      ctx.beginPath();
-      ctx.moveTo(r.x, r.y);
-      ctx.lineTo(r.x - 3, r.y + r.l);
-      ctx.stroke();
-    });
-  } else if (state.weather === 'fog') {
-    ctx.fillStyle = 'rgba(236, 239, 241, 0.35)';
+  // Осадки и лёгкий оттенок ночи (без темноты)
+  if (state.weather.id === 'fog') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+  } else if (state.weather.id !== 'sunny') {
+    ctx.fillStyle = state.weather.id === 'snow' ? '#ffffff' : (state.weather.id === 'meteor' ? '#ff7043' : '#4fc3f7');
+    for (let i = 0; i < 50; i++) {
+      const rx = (Date.now() * 0.25 + i * 131) % canvas.width;
+      const ry = (Date.now() * 0.55 + i * 97) % canvas.height;
+      ctx.fillRect(rx, ry, state.weather.id === 'meteor' ? 6 : 2.5, state.weather.id === 'snow' ? 4 : 11);
+    }
   }
 
-  if (state.isNight) {
-    ctx.fillStyle = 'rgba(13, 27, 62, 0.48)';
+  if (state.timeOfDay < 0.25 || state.timeOfDay >= 0.75) {
+    ctx.fillStyle = 'rgba(30, 60, 120, 0.14)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
   drawMinimap();
-
-  requestAnimationFrame(() => {
-    update();
-    draw();
-  });
 }
 
-function drawMinimap() {
-  const s = 85 / WORLD_W;
-  miniCtx.clearRect(0, 0, 85, 85);
-  miniCtx.fillStyle = '#4caf50';
-  miniCtx.fillRect(0, 0, 85, 85);
-
-  miniCtx.fillStyle = '#29b6f6';
-  ponds.forEach(p => {
-    miniCtx.beginPath();
-    miniCtx.arc(p.x * s, p.y * s, p.rx * s, 0, Math.PI * 2);
-    miniCtx.fill();
-  });
-
-  miniCtx.fillStyle = '#ff1744';
-  gooseHuts.forEach(h => miniCtx.fillRect(h.x * s - 2, h.y * s - 2, 5, 5));
-  enemies.forEach(e => miniCtx.fillRect(e.x * s - 1, e.y * s - 1, 2, 2));
-
-  miniCtx.fillStyle = '#ffca28';
-  farms.forEach(f => miniCtx.fillRect(f.x * s - 1, f.y * s - 1, 2, 2));
-  helpers.forEach(h => miniCtx.fillRect(h.x * s - 1, h.y * s - 1, 2, 2));
-
-  miniCtx.fillStyle = '#ffffff';
-  miniCtx.beginPath();
-  miniCtx.arc(player.x * s, player.y * s, 2.5, 0, Math.PI * 2);
-  miniCtx.fill();
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
 }
 
-updateUI();
-draw();
+loadGame();
+setInterval(() => { if (!state.inMenu) saveGame(); }, 4000);
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
