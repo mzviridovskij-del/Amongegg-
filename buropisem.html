@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Бюро забытых писем: Архив №13</title>
+  <style>
+    :root {
+      --bg: #0c0a09;
+      --desk: #1e1915;
+      --card: #27201b;
+      --paper: #eadec6;
+      --paper-dark: #c9b58e;
+      --ink: #241b13;
+      --accent: #b83324;
+      --gold: #d8a556;
+    }
+    * { box-sizing: border-box; font-family: 'Georgia', serif; }
+    body {
+      margin: 0; padding: 14px; min-height: 100vh;
+      background: radial-gradient(circle at 50% 10%, #2c221b 0%, #090807 100%);
+      color: #e6dfd5; display: flex; flex-direction: column; align-items: center;
+    }
+    header {
+      width: 100%; max-width: 860px; display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: space-between; align-items: center; padding: 14px 20px;
+      background: linear-gradient(180deg, #29221c 0%, #191411 100%);
+      border: 1px solid #57473a; border-bottom: 3px solid var(--gold);
+      border-radius: 14px; margin-bottom: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+    }
+    .title-group h1 { margin: 0; font-size: 20px; color: var(--gold); text-shadow: 0 2px 4px #000; }
+    .subtitle { font-size: 12px; color: #a89988; margin-top: 2px; font-style: italic; }
+    .hud-right { display: flex; align-items: center; gap: 10px; }
+    .badge-info {
+      background: #120f0d; border: 1px solid #4a3d32; padding: 6px 10px;
+      border-radius: 8px; font-family: monospace; font-size: 14px; color: #ff9e80;
+    }
+    .music-btn {
+      background: #2e241d; border: 1px solid var(--gold); color: var(--gold);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px;
+    }
+    .music-btn.playing { background: var(--accent); color: #fff; border-color: #ff8a80; box-shadow: 0 0 12px rgba(184,51,36,0.6); }
+    .container { width: 100%; max-width: 860px; display: grid; gap: 12px; }
+    .tools-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px;
+      background: var(--desk); padding: 10px; border-radius: 12px;
+      border: 1px solid #463a30; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+    .tool-btn {
+      padding: 10px 8px; border-radius: 8px; border: 1px solid #5c4d40;
+      background: linear-gradient(180deg, #362d26 0%, #261f1a 100%);
+      color: #e6dfd5; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.2s;
+    }
+    .tool-btn:hover { border-color: var(--gold); }
+    .tool-btn.active { background: var(--gold); color: #1a1410; border-color: #fff; box-shadow: 0 0 10px rgba(216,165,86,0.4); }
+
+    .desk-area {
+      background: var(--desk); border: 2px solid #463a30; border-radius: 14px;
+      padding: 18px; box-shadow: inset 0 0 40px rgba(0,0,0,0.75);
+    }
+    .story-banner {
+      background: rgba(184, 51, 36, 0.14); border: 1px dashed #8c3b30;
+      padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #f5c6cb; margin-bottom: 12px;
+    }
+    .letter {
+      background: linear-gradient(135deg, var(--paper) 0%, var(--paper-dark) 100%);
+      color: var(--ink); padding: 20px; border-radius: 6px; position: relative;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65); border: 1px solid #96815e;
+      line-height: 1.6; font-size: 15px;
+    }
+    .stamp {
+      position: absolute; top: 12px; right: 14px; border: 2px solid var(--accent);
+      color: var(--accent); padding: 3px 8px; font-size: 11px; font-weight: bold;
+      transform: rotate(5deg); text-transform: uppercase; background: rgba(255,255,255,0.2);
+    }
+    .wax-blot {
+      display: inline-block; background: #631815; color: #631815;
+      padding: 0 9px; border-radius: 6px; cursor: pointer; user-select: none;
+    }
+    .wax-blot.cleaned { background: transparent; color: var(--accent); font-weight: bold; text-decoration: underline; }
+    .secret-ink {
+      color: transparent; text-shadow: 0 0 7px rgba(184, 59, 43, 0.12);
+      transition: 0.6s; font-style: italic;
+    }
+    .secret-ink.revealed { color: #9c2416; text-shadow: none; font-weight: bold; }
+    .clue-box {
+      margin-top: 14px; padding: 10px 12px; background: rgba(36,27,19,0.09);
+      border-left: 3px solid var(--ink); font-size: 13px;
+    }
+    .directory {
+      background: #171310; border: 1px solid #57473a; border-radius: 12px;
+      padding: 14px; font-size: 13px; display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px;
+    }
+    .dir-card {
+      background: #221c17; padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--gold);
+    }
+    .action-panel { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+    select, input {
+      padding: 11px; border-radius: 8px; border: 1px solid #6e5c4c;
+      background: #14110e; color: #fff; font-size: 14px; flex: 1; min-width: 170px;
+    }
+    .send-btn {
+      padding: 11px 20px; border-radius: 8px; border: none; background: var(--accent);
+      color: #fff; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s;
+    }
+    .send-btn:hover { background: #d63c2a; }
+    .log {
+      padding: 11px 14px; background: #171310; border-left: 4px solid var(--gold);
+      border-radius: 8px; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .hidden { display: none !important; }
+    .end-screen { text-align: center; padding: 24px; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="title-group">
+      <h1>🕯️ Бюро забытых писем №13</h1>
+      <div class="subtitle">Ночной архив Ветрограда • Разорви временную петлю</div>
+    </div>
+    <div class="hud-right">
+      <div class="badge-info">🕰️ <span id="clock">01:00</span> | 🛟 <span id="savedHud">0/6</span></div>
+      <button class="music-btn" id="musicBtn" onclick="toggleMusic()">🎻 Детектив-фон: Выкл</button>
+    </div>
+  </header>
+
+  <div class="container" id="gameContainer">
+    <div class="tools-bar">
+      <button class="tool-btn active" onclick="setTool('read', this)">👁️ Осмотр</button>
+      <button class="tool-btn" onclick="setTool('knife', this)">🗡️ Скребок (воск)</button>
+      <button class="tool-btn" onclick="setTool('flame', this)">🔥 Спиртовка (чернила)</button>
+      <button class="tool-btn" onclick="toggleDir()">🗂️ Досье жителей (6)</button>
+    </div>
+
+    <div class="directory hidden" id="directoryBox">
+      <div class="dir-card"><b>1. Артур Кроу</b> — смотритель маяка. Носит карманные часы, боится высоты.</div>
+      <div class="dir-card"><b>2. Клара Вейс</b> — аптекарь с ул. Туманной, 4. Варит ночные настойки.</div>
+      <div class="dir-card"><b>3. Виктор Соболев</b> — диспетчер вокзала. Ночная смена у путей №3.</div>
+      <div class="dir-card"><b>4. Елена Морозова</b> — часовой мастер с пл. Ленина, 9. Чинит башенные куранты.</div>
+      <div class="dir-card"><b>5. Марк Громов</b> — архивариус городской библиотеки (зал №6). Изучает пропажи.</div>
+      <div class="dir-card"><b>6. Софья Орлова</b> — радистка метеостанции на Северном холме (частота 104.8).</div>
+    </div>
+
+    <div class="desk-area" id="desk"></div>
+    <div class="log" id="log">Смена началась. В архив поступило 6 писем из завтрашнего дня в случайном порядке...</div>
+  </div>
+
+  <script>
+    const ALL_CASES = [
+      {
+        story: "Глава: Тень у скал. Ветроград накрыл густой туман, и маяк вот-вот погаснет.",
+        date: "13.12.2026 • 03:15",
+        title: "Письмо с запахом йода и машинного масла",
+        text: `«Не выходи сегодня к <span class="wax-blot" onclick="cleanWax(this)">береговому обрыву</span>. 
+               Тот, кто следит за огнём в башне, должен запереться внутри. 
+               <span class="secret-ink">Твои серебряные часы остановились на 03:15 — это час прилива.</span>»`,
+        item: "Обрывок морской карты и латунный ключ от фонарной комнаты.",
+        answer: "Артур Кроу",
+        codeHint: "Время на часах (4 цифры)",
+        code: "0315"
+      },
+      {
+        story: "Глава: Ядовитый туман. В старом квартале за полночь слышны чужие шаги.",
+        date: "13.12.2026 • 01:40",
+        title: "Посылка с засушенным белладонником",
+        text: `«Ночной покупатель принесёт фальшивый рецепт. Не открывай лавку на 
+               <span class="wax-blot" onclick="cleanWax(this)">улице Туманной</span>. 
+               <span class="secret-ink">Смешай 7 капель росы и 4 капли настойки, чтобы запечатать замок.</span>»`,
+        item: "Стеклянный пузырёк с аптекарской печатью и номером дома 4.",
+        answer: "Клара Вейс",
+        codeHint: "Капли росы + капли настойки + дом (3 цифры)",
+        code: "744"
+      },
+      {
+        story: "Глава: Поезд-призрак. На путях зажёгся красный семафор без расписания.",
+        date: "13.12.2026 • 00:00",
+        title: "Конверт с мазутным отпечатком",
+        text: `«Предыдущий почтальон не успел перевести стрелки. Состав без номеров прибудет на 
+               <span class="wax-blot" onclick="cleanWax(this)">третий путь</span> ровно в полночь. 
+               <span class="secret-ink">Предупреди дежурного у семафора, иначе петля замкнётся!</span>»`,
+        item: "Свисток железнодорожника и жетон ночной смены №9.",
+        answer: "Виктор Соболев",
+        codeHint: "Номер пути + номер жетона (2 цифры)",
+        code: "39"
+      },
+      {
+        story: "Глава: Остановившееся время. На главной площади сбился бой курантов.",
+        date: "13.12.2026 • 04:50",
+        title: "Футляр с шестерёнкой из золота",
+        text: `«Не поднимайся на колокольню чинить механизм на 
+               <span class="wax-blot" onclick="cleanWax(this)">площади Ленина</span>. 
+               <span class="secret-ink">Маятник сорвётся, когда стрелки сойдутся на 12 и 9.</span>»`,
+        item: "Часовая лупа и квитанция мастерской №9.",
+        answer: "Елена Морозова",
+        codeHint: "Цифры со стрелок + номер мастерской (4 цифры)",
+        code: "1299"
+      },
+      {
+        story: "Глава: Запретный стеллаж. Кто-то вырывает страницы из городских хроник.",
+        date: "13.12.2026 • 02:25",
+        title: "Пыльная папка с сургучной печатью",
+        text: `«Не оставайся один в закрытом фонде в <span class="wax-blot" onclick="cleanWax(this)">шестом зале</span>. 
+               Книга пропавших жителей сама вписывает новые имена. 
+               <span class="secret-ink">Шифр сейфа для рукописей: год основания города — 1842.</span>»`,
+        item: "Читательский билет с пометкой «Зал №6» и серебряная закладка.",
+        answer: "Марк Громов",
+        codeHint: "Год основания города из тайных чернил (4 цифры)",
+        code: "1842"
+      },
+      {
+        story: "Глава: Сигнал из пустоты. В эфире сквозь помехи звучит голос из будущего.",
+        date: "13.12.2026 • 05:10",
+        title: "Перфолента с Северного холма",
+        text: `«Во время грозы отключи антенну на <span class="wax-blot" onclick="cleanWax(this)">Северном холме</span>. 
+               Молния ударит в передатчик, если ты выйдешь в эфир. 
+               <span class="secret-ink">Заглуши приёмник на частоте 1048 до рассвета!</span>»`,
+        item: "Наушники радиста и журнал метеорологических наблюдений.",
+        answer: "Софья Орлова",
+        codeHint: "Частота из тайных чернил (4 цифры)",
+        code: "1048"
+      }
+    ];
+
+    const SUSPECTS = ["Артур Кроу", "Клара Вейс", "Виктор Соболев", "Елена Морозова", "Марк Громов", "Софья Орлова"];
+    let cases = [...ALL_CASES].sort(() => Math.random() - 0.5);
+    let currentIdx = 0, currentTool = 'read', savedCount = 0, hour = 1;
+
+    function log(msg) { document.getElementById('log').textContent = msg; }
+    function toggleDir() { document.getElementById('directoryBox').classList.toggle('hidden'); }
+
+    function setTool(tool, btn) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tool === 'flame') {
+        document.querySelectorAll('.secret-ink').forEach(s => s.classList.add('revealed'));
+        log('🔥 Спиртовка нагрела бумагу — проявились тайные красные чернила!');
+      } else if (tool === 'knife') {
+        log('🗡️ Скребок выбран. Нажми на тёмный воск в письме, чтобы счистить его.');
+      } else {
+        log('👁️ Осмотр документа.');
+      }
+    }
+
+    function cleanWax(el) {
+      if (currentTool !== 'knife') { log('⚠️ Сначала выбери «Скребок (воск)» в верхнем меню!'); return; }
+      el.classList.add('cleaned');
+      log('🗡️ Сургучный воск счищен!');
+    }
+
+    function renderCase() {
+      const c = cases[currentIdx];
+      const opts = SUSPECTS.map(s => `<option value="${s}">${s}</option>`).join('');
+      document.getElementById('desk').innerHTML = `
+        <div class="story-banner">📖 <b>${c.story}</b></div>
+        <div class="letter">
+          <div class="stamp">АРХИВ №${currentIdx + 1}/6 • ${c.date}</div>
+          <h3>${c.title}</h3>
+          <p>${c.text}</p>
+          <div class="clue-box">📦 <b>Вещдок в посылке:</b> ${c.item}</div>
+        </div>
+        <div class="action-panel">
+          <select id="suspectSelect"><option value="">-- Кому доставить посылку? --</option>${opts}</select>
+          <input type="text" id="codeInput" placeholder="Код: ${c.codeHint}">
+          <button class="send-btn" onclick="submitCase()">✉️ Отправить курьера</button>
+        </div>`;
+    }
+
+    function submitCase() {
+      const c = cases[currentIdx];
+      const chosen = document.getElementById('suspectSelect').value;
+      const code = document.getElementById('codeInput').value.trim();
+      if (!chosen || !code) { log('⚠️ Выбери жителя из списка и введи шифр посылки!'); return; }
+      if (chosen === c.answer && code === c.code) {
+        savedCount++;
+        log(`✅ Посылка вовремя доставлена (${chosen}). Житель спасён!`);
+      } else {
+        log(`❌ Ошибка в адресе или коде! На рассвете ${c.answer} бесследно исчез...`);
+      }
+      currentIdx++; hour++;
+      document.getElementById('clock').textContent = `0${hour}:00`;
+      document.getElementById('savedHud').textContent = `${savedCount}/6`;
+      if (currentIdx < cases.length) {
+        setTimeout(renderCase, 1300);
+      } else {
+        setTimeout(() => {
+          document.getElementById('gameContainer').innerHTML = `
+            <div class="desk-area end-screen">
+              <h2 style="color:var(--gold)">🌅 Смена окончена • 07:00 утра</h2>
+              <p style="font-size:18px">Спасено жителей Ветрограда: <b>${savedCount} из 6</b></p>
+              <p>${savedCount === 6 ? '🏆 Идеально! Вы разгадали все тайны архива и разорвали временную петлю!' : '🕯️ Часть жителей исчезла в тумане. На стол ложится новое письмо с вашим именем...'}</p>
+              <button class="send-btn" onclick="location.reload()">🔄 Новая ночная смена (случайный порядок)</button>
+            </div>`;
+        }, 1300);
+      }
+    }
+
+    // Тревожная детективная музыка (минорное напряжение + низкий пульс)
+    let audioCtx = null, isPlaying = false, musicTimer = null, step = 0;
+    const DETECTIVE_NOTES = [146.83, 174.61, 220.00, 233.08, 220.00, 174.61, 164.81, 130.81];
+    function playDetectiveStep() {
+      if (!isPlaying || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = DETECTIVE_NOTES[step % DETECTIVE_NOTES.length];
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.8);
+
+      if (step % 2 === 0) {
+        const bass = audioCtx.createOscillator(), bGain = audioCtx.createGain();
+        bass.type = 'sine'; bass.frequency.value = 73.42;
+        bGain.gain.setValueAtTime(0.001, now);
+        bGain.gain.exponentialRampToValueAtTime(0.08, now + 0.04);
+        bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+        bass.connect(bGain); bGain.connect(audioCtx.destination);
+        bass.start(now); bass.stop(now + 0.55);
+      }
+      step++;
+      musicTimer = setTimeout(playDetectiveStep, 580);
+    }
+
+    function toggleMusic() {
+      const btn = document.getElementById('musicBtn');
+      if (!isPlaying) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        isPlaying = true; btn.textContent = '🎻 Детектив-фон: Вкл'; btn.classList.add('playing');
+        playDetectiveStep();
+      } else {
+        isPlaying = false; clearTimeout(musicTimer);
+        btn.textContent = '🎻 Детектив-фон: Выкл'; btn.classList.remove('playing');
+      }
+    }
+    renderCase();
+  </script>
+</body>
+</html>
+
