@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grow a Garden: Мой Сад</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      margin: 0; padding: 14px; min-height: 100vh;
+      background: linear-gradient(180deg, #81d4fa 0%, #e1f5fe 30%, #aed581 30%, #7cb342 100%);
+      color: #263238; display: flex; flex-direction: column; align-items: center;
+    }
+    header {
+      width: 100%; max-width: 820px; background: rgba(255,255,255,0.95);
+      padding: 12px 18px; border-radius: 16px; display: flex;
+      justify-content: space-between; align-items: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12); margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 21px; color: #2e7d32; }
+    .music-btn {
+      background: #fff3e0; border: 2px solid #ffb74d; color: #e65100;
+      padding: 8px 12px; border-radius: 10px; font-weight: bold; cursor: pointer;
+    }
+    .music-btn.playing { background: #ffe0b2; box-shadow: 0 0 10px rgba(255,152,0,0.5); }
+    .panel {
+      width: 100%; max-width: 820px; background: rgba(255,255,255,0.95);
+      padding: 16px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+      margin-bottom: 14px;
+    }
+    .stats {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 10px; font-weight: 700; font-size: 16px;
+      padding-bottom: 12px; border-bottom: 2px dashed #e0e0e0;
+    }
+    .badge { background: #f1f8e9; padding: 6px 12px; border-radius: 10px; border: 1px solid #c5e1a5; }
+    .sell-btn {
+      background: linear-gradient(90deg, #ffb300, #fb8c00); color: #fff;
+      border: none; padding: 9px 16px; border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
+    .seeds-title { font-size: 13px; font-weight: 700; color: #558b2f; margin: 10px 0 6px; }
+    .seeds-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 8px;
+    }
+    .seed-card {
+      border: 2px solid #cfd8dc; border-radius: 12px; padding: 8px;
+      text-align: center; cursor: pointer; background: #fafafa; transition: 0.15s;
+    }
+    .seed-card.active { border-color: #2e7d32; background: #e8f5e9; transform: translateY(-2px); }
+    .seed-emoji { font-size: 26px; display: block; }
+    .seed-name { font-size: 13px; font-weight: 700; display: block; }
+    .seed-cost { font-size: 11px; color: #558b2f; font-weight: 600; }
+    .upgrades {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+      padding-top: 10px; border-top: 2px dashed #e0e0e0;
+    }
+    .upg-btn {
+      flex: 1; min-width: 180px; padding: 10px; border: none; border-radius: 10px;
+      background: #1976d2; color: #fff; font-weight: 700; cursor: pointer;
+    }
+    .upg-btn:disabled { background: #b0bec5; cursor: not-allowed; }
+    .log {
+      margin-top: 10px; font-size: 13px; font-weight: 600; background: #f5f5f5;
+      padding: 8px 12px; border-radius: 8px; border-left: 4px solid #4caf50;
+    }
+    .garden-box {
+      width: 100%; max-width: 820px; background: #8bc34a; padding: 16px;
+      border-radius: 20px; border: 6px solid #689f38;
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .plot {
+      aspect-ratio: 1 / 1; background: #795548; border-radius: 14px;
+      border: 4px solid #5d4037; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer;
+      position: relative; user-select: none; transition: 0.15s;
+      box-shadow: inset 0 -6px 10px rgba(0,0,0,0.25);
+    }
+    .plot:hover { transform: scale(1.03); }
+    .plot.ready { background: #558b2f; border-color: #ffd54f; box-shadow: 0 0 15px rgba(255,213,79,0.7); }
+    .plot.gold { border-color: #ffca28; box-shadow: 0 0 20px #ffd54f; }
+    .plot.rainbow { border-color: #e040fb; box-shadow: 0 0 22px #ea80fc; }
+    .plot-emoji { font-size: 40px; transition: transform 0.2s; }
+    .plot.giant .plot-emoji { transform: scale(1.3); }
+    .plot-status {
+      font-size: 11px; font-weight: 700; color: #fff; margin-top: 5px;
+      background: rgba(0,0,0,0.55); padding: 2px 8px; border-radius: 8px;
+    }
+    .mut-badge {
+      position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 800;
+      padding: 2px 6px; border-radius: 6px; background: #fff; color: #333;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌱 Grow a Garden</h1>
+    <button class="music-btn" id="musicBtn" onclick="toggleMusic()">🎵 Музыка: Выкл</button>
+  </header>
+  <div class="panel">
+    <div class="stats">
+      <div class="badge">💰 Монеты: <span id="money">50</span></div>
+      <div class="badge">🧺 Рюкзак: <span id="invCount">0</span> шт. (<span id="invVal">0</span>💰)</div>
+      <button class="sell-btn" onclick="sellAll()">💰 Продать всё</button>
+    </div>
+
+    <div class="seeds-title">🏪 Магазин семян (выбери и нажми на грядку):</div>
+    <div class="seeds-grid" id="seedsGrid"></div>
+
+    <div class="upgrades">
+      <button class="upg-btn" id="expandBtn" onclick="expandGarden()">➕ Расширить сад (80💰)</button>
+      <button class="upg-btn" id="sprinklerBtn" onclick="buySprinkler()">🚿 Купить разбрызгиватель (250💰)</button>
+    </div>
+
+    <div class="log" id="log">Выбери семена и кликни по грядке. Созревший урожай собирается одним нажатием!</div>
+  </div>
+
+  <div class="garden-box">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+    const SEEDS = {
+      carrot:     { name: 'Морковь',    emoji: '🥕', sprout: '🌱', cost: 10,  sell: 22,   time: 5 },
+      strawberry: { name: 'Клубника',   emoji: '🍓', sprout: '🌿', cost: 30,  sell: 68,   time: 8 },
+      blueberry:  { name: 'Черника',    emoji: '🫐', sprout: '🌿', cost: 75,  sell: 170,  time: 11 },
+      corn:       { name: 'Кукуруза',   emoji: '🌽', sprout: '🌱', cost: 150, sell: 350,  time: 14 },
+      watermelon: { name: 'Арбуз',      emoji: '🍉', sprout: '🍀', cost: 320, sell: 760,  time: 18 },
+      dragon:     { name: 'Драгонфрут', emoji: '🐉', sprout: '✨', cost: 700, sell: 1750, time: 24 }
+    };
+
+    let money = 50;
+    let backpack = [];
+    let selectedSeed = 'carrot';
+    let expandCost = 80;
+    let hasSprinkler = false;
+    let plots = Array.from({ length: 4 }, () => ({ crop: null, progress: 0, mutation: null }));
+
+    function log(text) { document.getElementById('log').textContent = text; }
+
+    function renderSeeds() {
+      const box = document.getElementById('seedsGrid');
+      box.innerHTML = '';
+      Object.entries(SEEDS).forEach(([key, s]) => {
+        const div = document.createElement('div');
+        div.className = `seed-card ${selectedSeed === key ? 'active' : ''}`;
+        div.onclick = () => { selectedSeed = key; renderSeeds(); log(`Выбраны семена: ${s.name}`); };
+        div.innerHTML = `<span class="seed-emoji">${s.emoji}</span><span class="seed-name">${s.name}</span><span class="seed-cost">${s.cost}💰 → ${s.sell}💰</span>`;
+        box.appendChild(div);
+      });
+    }
+    function rollMutation() {
+      const r = Math.random();
+      if (r < 0.05) return { type: 'rainbow', label: '🌈 Радуга x5', mult: 5 };
+      if (r < 0.15) return { type: 'gold',    label: '✨ Золото x3', mult: 3 };
+      if (r < 0.30) return { type: 'giant',   label: '🐘 Гигант x2', mult: 2 };
+      return null;
+    }
+
+    function onPlotClick(idx) {
+      const p = plots[idx];
+      if (p.crop) {
+        const s = SEEDS[p.crop];
+        if (p.progress >= s.time) {
+          const mult = p.mutation ? p.mutation.mult : 1;
+          const finalPrice = s.sell * mult;
+          const title = p.mutation ? `${s.name} (${p.mutation.label})` : s.name;
+          backpack.push({ name: title, price: finalPrice });
+          plots[idx] = { crop: null, progress: 0, mutation: null };
+          log(`Собрано: ${title} за ${finalPrice}💰!`);
+          updateUI();
+        } else {
+          log(`${s.name} ещё растёт (${Math.floor((p.progress / s.time) * 100)}%)...`);
+        }
+        return;
+      }
+
+      const seed = SEEDS[selectedSeed];
+      if (money < seed.cost) {
+        log(`Недостаточно монет! Нужно ${seed.cost}💰.`);
+        return;
+      }
+      money -= seed.cost;
+      const mut = rollMutation();
+      plots[idx] = { crop: selectedSeed, progress: 0, mutation: mut };
+      log(mut ? `🎉 Посажено: ${seed.name} с мутацией ${mut.label}!` : `Посажено: ${seed.name}.`);
+      updateUI();
+    }
+
+    function sellAll() {
+      if (!backpack.length) { log('Рюкзак пуст!'); return; }
+      const total = backpack.reduce((sum, item) => sum + item.price, 0);
+      money += total;
+      const count = backpack.length;
+      backpack = [];
+      log(`Продано ${count} шт. урожая на сумму ${total}💰!`);
+      updateUI();
+    }
+
+    function expandGarden() {
+      if (plots.length >= 20 || money < expandCost) {
+        if (plots.length < 20) log(`Нужно ${expandCost}💰 для расширения сада.`);
+        return;
+      }
+      money -= expandCost;
+      expandCost = Math.round(expandCost * 1.45);
+      plots.push({ crop: null, progress: 0, mutation: null });
+      const btn = document.getElementById('expandBtn');
+      if (plots.length >= 20) {
+        btn.textContent = '✅ Макс. грядок (20)';
+        btn.disabled = true;
+      } else {
+        btn.textContent = `➕ Расширить сад (${expandCost}💰)`;
+      }
+      log(`Сад расширен! Теперь грядок: ${plots.length}.`);
+      updateUI();
+    }
+    function buySprinkler() {
+      if (hasSprinkler || money < 250) {
+        if (!hasSprinkler) log('Нужно 250💰 для покупки разбрызгивателя.');
+        return;
+      }
+      money -= 250;
+      hasSprinkler = true;
+      const btn = document.getElementById('sprinklerBtn');
+      btn.textContent = '🚿 Разбрызгиватель активен';
+      btn.disabled = true;
+      log('Разбрызгиватель установлен! Весь сад растёт в 2 раза быстрее!');
+      updateUI();
+    }
+
+    function updateUI() {
+      document.getElementById('money').textContent = money;
+      document.getElementById('invCount').textContent = backpack.length;
+      document.getElementById('invVal').textContent = backpack.reduce((s, i) => s + i.price, 0);
+
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      plots.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'plot';
+        div.onclick = () => onPlotClick(idx);
+
+        if (!p.crop) {
+          div.innerHTML = `<div class="plot-emoji" style="opacity:0.3">🌱</div><div class="plot-status">Посадить</div>`;
+        } else {
+          const s = SEEDS[p.crop];
+          const ready = p.progress >= s.time;
+          if (ready) div.classList.add('ready');
+          if (p.mutation) div.classList.add(p.mutation.type);
+
+          const pct = Math.min(100, Math.floor((p.progress / s.time) * 100));
+          const badge = p.mutation ? `<div class="mut-badge">${p.mutation.label}</div>` : '';
+          div.innerHTML = `${badge}<div class="plot-emoji">${ready ? s.emoji : s.sprout}</div><div class="plot-status">${ready ? 'Собрать!' : pct + '%'}</div>`;
+        }
+        grid.appendChild(div);
+      });
+    }
+
+    setInterval(() => {
+      let changed = false;
+      const speed = hasSprinkler ? 2 : 1;
+      plots.forEach(p => {
+        if (p.crop && p.progress < SEEDS[p.crop].time) {
+          p.progress += speed;
+          changed = true;
+        }
+      });
+      if (changed) updateUI();
+    }, 1000);
+
+    let audioCtx = null, isPlaying = false, timer = null, step = 0;
+    const MELODY = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23, 440.00, 587.33, 440.00, 349.23];
+
+    function playNote() {
+      if (!isPlaying || !audioCtx) return;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = MELODY[step % MELODY.length];
+      const now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.6);
+      step++;
+      timer = setTimeout(playNote, 380);
+    }
+
+    function toggleMusic() {
+      const btn = document.getElementById('musicBtn');
+      if (!isPlaying) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        isPlaying = true; btn.textContent = '🎵 Музыка: Вкл'; btn.classList.add('playing');
+        playNote();
+      } else {
+        isPlaying = false; clearTimeout(timer);
+        btn.textContent = '🎵 Музыка: Выкл'; btn.classList.remove('playing');
+      }
+    }
+
+    renderSeeds();
+    updateUI();
+  </script>
+</body>
+</html>
