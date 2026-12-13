@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Поезд-призрак: Максимальное издание 2D</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; user-select: none; }
+    body { margin: 0; overflow: hidden; background: #05080e; color: #f1f5f9; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    .overlay {
+      position: fixed; inset: 0; background: radial-gradient(circle at center, #1e293b 0%, #05080d 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 20; padding: 12px; text-align: center;
+    }
+    .card {
+      background: rgba(15, 20, 28, 0.96); border: 2px solid #d97706;
+      padding: 16px; border-radius: 16px; max-width: 540px; width: 100%;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.85); max-height: 92vh; overflow-y: auto;
+    }
+    .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+    .map-btn {
+      padding: 9px 6px; border-radius: 10px; border: 2px solid #475569;
+      background: #0f172a; color: #cbd5e1; font-weight: bold; cursor: pointer; font-size: 12px;
+    }
+    .map-btn.active { border-color: #f59e0b; background: #451a03; color: #fde68a; }
+    .menu-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .play-btn {
+      flex: 2; min-width: 140px; padding: 11px; font-size: 16px; font-weight: bold;
+      background: linear-gradient(90deg, #d97706, #b45309); color: #fff;
+      border: none; border-radius: 10px; cursor: pointer;
+    }
+    .sub-btn {
+      flex: 1; min-width: 100px; padding: 10px 6px; font-size: 12px; font-weight: bold;
+      background: #1e293b; border: 2px solid #38bdf8; color: #bae6fd;
+      border-radius: 10px; cursor: pointer;
+    }
+    .nick-input {
+      width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #64748b;
+      background: #0f172a; color: #fff; font-size: 14px; text-align: center; margin-bottom: 6px;
+    }
+    .avatar-row { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+    .av-btn {
+      flex: 1; padding: 8px 4px; border-radius: 10px; border: 2px solid #475569;
+      background: #0f172a; color: #fff; cursor: pointer; font-size: 12px; font-weight: bold;
+    }
+    .av-btn.active { border-color: #4ade80; background: #064e3b; }
+    .shop-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px;
+      border: 1px solid #334155; text-align: left; font-size: 13px;
+    }
+    .ach-list { text-align: left; display: grid; gap: 6px; margin: 10px 0; max-height: 55vh; overflow-y: auto; }
+    .ach-item {
+      padding: 8px 10px; border-radius: 8px; background: #0f172a;
+      border-left: 4px solid #475569; font-size: 12px; opacity: 0.55;
+    }
+    .ach-item.unlocked { border-left-color: #fbbf24; opacity: 1; background: #1e1b18; }
+    .code-box {
+      background: #090d16; border: 2px dashed #38bdf8; padding: 10px;
+      border-radius: 10px; font-size: 20px; font-weight: bold; color: #38bdf8;
+      letter-spacing: 3px; margin: 8px 0;
+    }
+    #toast {
+      position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 2px solid #fbbf24; color: #fde68a;
+      padding: 10px 18px; border-radius: 12px; font-weight: bold;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.8); display: none; z-index: 30; text-align: center;
+    }
+    #roleRoulette { display: none; }
+    .role-box {
+      font-size: 26px; font-weight: bold; padding: 16px; margin: 12px 0;
+      border-radius: 12px; background: #0f172a; border: 2px solid #38bdf8; color: #38bdf8;
+    }
+    #hud {
+      position: fixed; top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+    }
+    .panel {
+      background: rgba(15, 20, 28, 0.9); border: 1px solid #475569;
+      padding: 8px 12px; border-radius: 10px; font-size: 12px;
+    }
+    .bar-wrap { width: 170px; height: 8px; background: #1e293b; border-radius: 5px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: #f59e0b; width: 0%; transition: 0.2s; }
+    #taskProgressBox {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.95); border: 2px solid #38bdf8;
+      padding: 16px 24px; border-radius: 12px; text-align: center; display: none; z-index: 14;
+    }
+    #prompt {
+      position: fixed; bottom: 118px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95); border: 1px solid #f59e0b; color: #fde68a;
+      padding: 7px 14px; border-radius: 8px; font-weight: bold; font-size: 13px; display: none;
+    }
+    #controls {
+      position: fixed; bottom: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+    }
+    #joyZone {
+      width: 116px; height: 116px; border-radius: 50%; background: rgba(30, 41, 59, 0.65);
+      border: 2px solid #64748b; position: relative; pointer-events: auto; touch-action: none;
+    }
+    #joyStick {
+      width: 46px; height: 46px; border-radius: 50%; background: #f59e0b;
+      position: absolute; top: 33px; left: 33px; box-shadow: 0 2px 8px #000;
+    }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; max-width: 265px; pointer-events: auto; }
+    .act-btn { padding: 10px 12px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; font-size: 12px; color: #fff; }
+    .use-btn { background: #d97706; }
+    .rep-btn { background: #dc2626; }
+    .spec-btn { background: #0284c7; display: none; }
+    .kill-btn { background: #7f1d1d; border: 1px solid #ef4444; display: none; }
+    #idCardModal, #modal, #achModal, #mpModal, #shopModal {
+      position: fixed; inset: 0; background: rgba(5, 8, 14, 0.94);
+      display: none; flex-direction: column; align-items: center; justify-content: center; padding: 14px; z-index: 25;
+    }
+    .id-doc {
+      background: #e7dcc8; color: #1e1b18; padding: 18px; border-radius: 10px;
+      max-width: 340px; width: 100%; border: 3px solid #78350f; text-align: left;
+    }
+    .vote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; width: 100%; max-width: 560px; margin: 12px 0; }
+    .vote-card { background: #1e293b; border: 2px solid #475569; padding: 9px; border-radius: 10px; text-align: center; cursor: pointer; font-weight: bold; font-size: 12px; }
+    .vote-card.dead { opacity: 0.35; pointer-events: none; text-decoration: line-through; }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+
+  <div id="mainMenu" class="overlay" onclick="initAudio()">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:13px;color:#fbbf24;font-weight:bold">🪙 Монеты: <span id="menuCoins">0</span></span>
+        <span style="font-size:12px;color:#38bdf8" id="mpStatusMenu">Одиночный режим</span>
+      </div>
+      <h2 style="color:#fbbf24;margin:2px 0 8px">🚂 Поезд-призрак: Максимальное издание</h2>
+
+      <input type="text" class="nick-input" id="nickInput" maxlength="14" placeholder="Введи свой ник (например: Сталкер)" onchange="saveProfile()">
+
+      <div class="avatar-row">
+        <button class="av-btn active" id="av_face" onclick="selectAvatar('face')">🧑 Мордочка</button>
+        <button class="av-btn" id="av_skull" onclick="selectAvatar('skull')">💀 Черепок</button>
+        <button class="av-btn" id="av_captain" onclick="selectAvatar('captain')">🧢 Капитан</button>
+      </div>
+
+      <div class="map-grid">
+        <button class="map-btn active" id="btn_train" onclick="selectMap('train')">🚂 Транссиб-1924</button>
+        <button class="map-btn" id="btn_metro" onclick="selectMap('metro')">🚇 Метро-Экспресс</button>
+        <button class="map-btn" id="btn_tram" onclick="selectMap('tram')">🚋 Ночной Трамвай</button>
+        <button class="map-btn" id="btn_bunker" onclick="selectMap('bunker')">🔬 Бункер-Экспресс</button>
+      </div>
+
+      <div class="menu-row">
+        <button class="play-btn" onclick="startRoleRoll()">▶ ИГРАТЬ</button>
+        <button class="sub-btn" style="border-color:#4ade80;color:#bbf7d0" onclick="openShop()">🛒 Магазин</button>
+        <button class="sub-btn" onclick="openMultiplayer()">🌐 Друзья</button>
+        <button class="sub-btn" style="border-color:#fbbf24;color:#fde68a" onclick="openAchievements()">🏆 Достижения</button>
+      </div>
+    </div>
+  </div>
+  <div id="shopModal">
+    <div class="card">
+      <h2 style="color:#4ade80;margin:0">🛒 Магазин экипировки</h2>
+      <p style="font-size:13px;color:#fbbf24;margin:6px 0">Ваш баланс: <b><span id="shopCoins">0</span> 🪙</b></p>
+      <div id="shopList"></div>
+      <button class="play-btn" onclick="document.getElementById('shopModal').style.display='none'">Закрыть магазин</button>
+    </div>
+  </div>
+
+  <div id="mpModal">
+    <div class="card">
+      <h2 style="color:#38bdf8;margin:0">🌐 Игра с друзьями (до 5 игроков + NPC)</h2>
+      <p style="font-size:12px;color:#cbd5e1;margin:4px 0">Твой код комнаты:</p>
+      <div class="code-box" id="myRoomCode">...</div>
+      <button class="sub-btn" style="width:100%;margin-bottom:10px" onclick="copyShareLink()">🔗 Скопировать ссылку и код игры</button>
+      <input type="text" class="nick-input" id="friendCodeInput" placeholder="ВВЕДИ КОД ДРУГА" style="text-transform:uppercase">
+      <div class="menu-row">
+        <button class="play-btn" style="background:#0284c7" onclick="connectToFriend()">🔌 Подключиться</button>
+        <button class="sub-btn" onclick="document.getElementById('mpModal').style.display='none'">Закрыть</button>
+      </div>
+      <p id="mpLog" style="font-size:12px;color:#4ade80;margin-top:8px"></p>
+    </div>
+  </div>
+
+  <div id="achModal">
+    <div class="card">
+      <h2 style="color:#fbbf24;margin:0">🏆 Архив достижений (<span id="achCountHud">0/14</span>)</h2>
+      <div class="ach-list" id="achListContainer"></div>
+      <button class="play-btn" onclick="document.getElementById('achModal').style.display='none'">Закрыть</button>
+    </div>
+  </div>
+
+  <div id="roleRoulette" class="overlay">
+    <div class="card">
+      <h2 style="color:#fbbf24;margin:0">🎲 Распределение ролей...</h2>
+      <div class="role-box" id="rouletteText">Сталкер</div>
+      <p id="roleDesc" style="color:#cbd5e1;font-size:14px;min-height:42px"></p>
+      <button class="play-btn" id="enterGameBtn" style="display:none" onclick="launchWorld()">🚀 Начать рейс</button>
+    </div>
+  </div>
+  <div id="taskProgressBox">
+    <div style="font-weight:bold;color:#38bdf8" id="taskProgTitle">Выполнение задания...</div>
+    <div class="bar-wrap" style="width:220px;margin:10px auto"><div class="bar-fill" id="taskProgFill" style="background:#38bdf8"></div></div>
+    <div style="font-size:12px;color:#94a3b8" id="taskProgSec">Осталось: 5.0 сек</div>
+  </div>
+
+  <div id="idCardModal">
+    <div class="id-doc" id="idDocContent"></div>
+    <button class="act-btn use-btn" style="margin-top:14px" onclick="document.getElementById('idCardModal').style.display='none'">Закрыть</button>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="panel">
+      <div style="font-weight:bold;color:#fbbf24" id="hudTitle">🚂 Экспресс «Транссиб-1924»</div>
+      <div style="font-size:12px;margin-top:2px" id="roleBadge">Роль: ...</div>
+      <div style="font-size:12px;margin-top:2px" id="statusText">Задания: 0 из 12 | 🪙 <span id="hudCoins">0</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="taskBar"></div></div>
+    </div>
+    <div class="panel" style="text-align:right;font-size:12px">
+      <div>Джойстик / WASD | [F] Действие</div>
+      <div id="sabotageText" style="color:#ef4444;font-weight:bold;margin-top:4px;font-size:13px"></div>
+    </div>
+  </div>
+
+  <div id="prompt">Нажми [F]</div>
+
+  <div id="controls">
+    <div id="joyZone"><div id="joyStick"></div></div>
+    <div class="actions">
+      <button class="act-btn spec-btn" id="btnDash" style="background:#0ea5e9" onclick="useDash()">⚡ Рывок [Shift]</button>
+      🪪 Удостоверение [C]</button>
+      <button class="act-btn kill-btn" id="btnKill" onclick="actionEliminate()">🗡️ Устранить [X]</button>
+      <button class="act-btn spec-btn" id="btnSabotage" style="background:#b91c1c" onclick="triggerSabotage()">🚨 Саботаж [V]</button>
+      <button class="act-btn use-btn" id="btnAction" onclick="interact()">🔧 Действие [F]</button>
+    </div>
+  </div>
+
+  <div id="modal">
+    <h2 id="modalTitle" style="color:#fbbf24;margin:0">🎄 Голосование у Ёлки</h2>
+    <p id="modalDesc" style="max-width:520px;text-align:center;color:#cbd5e1"></p>
+    <div class="vote-grid" id="voteGrid"></div>
+    <button class="act-btn use-btn" id="skipBtn" onclick="castVote(-1)">Пропустить голосование</button>
+  </div>
+  <script>
+    const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    let audioCtx = null, alarmTimer = null, alarmStep = 0, menuSoundPlayed = false;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!menuSoundPlayed) { menuSoundPlayed = true; playSFX('menu'); }
+    }
+    function playSFX(type) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      if (type === 'menu') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(330, now + 0.4);
+        gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.5);
+      } else if (type === 'dash') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(650, now + 0.2);
+        gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.22);
+      } else if (type === 'task') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(784, now + 0.15);
+        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.4);
+      } else if (type === 'kill') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(45, now + 0.35);
+        gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.35);
+      } else if (type === 'ach') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(587, now); osc.frequency.setValueAtTime(880, now + 0.14);
+        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.5);
+      } else if (type === 'siren') {
+        osc.type = 'sawtooth';
+        const freqs = [220, 261.63, 220, 196, 174.61, 164.81];
+        osc.frequency.setValueAtTime(freqs[alarmStep % freqs.length], now);
+        gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.34);
+        alarmStep++;
+      }
+    }
+    let coins = parseInt(localStorage.getItem('train_coins') || '0', 10);
+    let boughtItems = JSON.parse(localStorage.getItem('train_items') || '[]');
+    let savedNick = localStorage.getItem('train_nick') || 'Игрок';
+    let savedAvatar = localStorage.getItem('train_avatar') || 'face';
+
+    document.getElementById('nickInput').value = savedNick;
+    function updateCoinsUI() {
+      document.getElementById('menuCoins').textContent = coins;
+      document.getElementById('shopCoins').textContent = coins;
+      const hc = document.getElementById('hudCoins');
+      if (hc) hc.textContent = coins;
+    }
+    function addCoins(delta) {
+      coins = Math.max(0, coins + delta);
+      localStorage.setItem('train_coins', coins);
+      updateCoinsUI();
+    }
+    function saveProfile() {
+      savedNick = document.getElementById('nickInput').value.trim() || 'Игрок';
+      localStorage.setItem('train_nick', savedNick);
+    }
+    function selectAvatar(av) {
+      savedAvatar = av;
+      localStorage.setItem('train_avatar', av);
+      ['face', 'skull', 'captain'].forEach(a => document.getElementById('av_' + a).classList.toggle('active', a === av));
+      playSFX('menu');
+    }
+    selectAvatar(savedAvatar);
+    updateCoinsUI();
+
+    const SHOP_ITEMS = [
+      { id: 'boots', title: '👢 Сапоги-скороходы', desc: 'Увеличивают скорость бега во всех рейсах (+20%).', price: 8 },
+      { id: 'crown', title: '👑 Золотая корона', desc: 'Украшает вашего персонажа сияющей короной.', price: 12 },
+      { id: 'scanner', title: '📡 Радар улик', desc: 'Подсвечивает направление к уликам на мини-карте.', price: 15 }
+    ];
+    function openShop() {
+      updateCoinsUI();
+      document.getElementById('shopList').innerHTML = SHOP_ITEMS.map(it => {
+        const owned = boughtItems.includes(it.id);
+        return `<div class="shop-item">
+          <div><b>${it.title}</b><br><span style="font-size:11px;color:#94a3b8">${it.desc}</span></div>
+          <button class="act-btn use-btn" ${owned ? 'disabled style="background:#16a34a"' : ''} onclick="buyItem('${it.id}', ${it.price})">
+            ${owned ? '✅ Куплено' : it.price + ' 🪙'}
+          </button>
+        </div>`;
+      }).join('');
+      document.getElementById('shopModal').style.display = 'flex';
+    }
+    function buyItem(id, price) {
+      if (boughtItems.includes(id)) return;
+      if (coins < price) { alert('Недостаточно монет!'); return; }
+      addCoins(-price);
+      boughtItems.push(id);
+      localStorage.setItem('train_items', JSON.stringify(boughtItems));
+      unlockAch('shopper');
+      playSFX('ach');
+      openShop();
+    }
+    const ACHIEVEMENTS = [
+      { id: 'wrong_shot', title: '🤦 Не тот', desc: 'За Шерифа выстрелить в невиновного пассажира.' },
+      { id: 'sweet_win', title: '😈 Сладкая победа', desc: 'Выиграть раунд за Убийцу.' },
+      { id: 'bitter_loss', title: '🥀 Горький проигрыш', desc: 'Проиграть раунд за Убийцу.' },
+      { id: 'sheriff_ace', title: '🤠 Меткий законник', desc: 'Нейтрализовать Убийцу за Шерифа.' },
+      { id: 'crew_win', title: '🏆 Спаситель рейса', desc: 'Победить за мирного жителя.' },
+      { id: 'first_task', title: '🔧 Первая починка', desc: 'Выполнить своё первое задание.' },
+      { id: 'task_master', title: '⚡ Мастер на все руки', desc: 'Выполнить 5 заданий за один рейс.' },
+      { id: 'first_kill', title: '🗡️ Тень в вагоне', desc: 'Совершить первое устранение за Убийцу.' },
+      { id: 'triple_kill', title: '💀 Неудержимый', desc: 'Устранить 3 пассажиров за один рейс.' },
+      { id: 'sab_hero', title: '🚨 Аварийная бригада', desc: 'Устранить саботаж в главном вагоне.' },
+      { id: 'clue_finder', title: '🔍 Детектив', desc: 'Осмотреть улику и узнать первую букву убийцы.' },
+      { id: 'tree_vote', title: '🎄 Праздничный суд', desc: 'Созвать голосование у новогодней ёлки.' },
+      { id: 'metro_egg', title: '💼 Секрет подземки', desc: 'Найти пасхалку в 4-м вагоне Метро.' },
+      { id: 'shopper', title: '🛍️ Покупатель', desc: 'Приобрести любой предмет в магазине.' }
+    ];
+    let unlockedAch = JSON.parse(localStorage.getItem('train_ach14') || '[]');
+    function unlockAch(id) {
+      if (unlockedAch.includes(id)) return;
+      unlockedAch.push(id);
+      localStorage.setItem('train_ach14', JSON.stringify(unlockedAch));
+      const a = ACHIEVEMENTS.find(x => x.id === id);
+      if (a) {
+        playSFX('ach');
+        const t = document.getElementById('toast');
+        t.innerHTML = `🏆 ДОСТИЖЕНИЕ: ${a.title}<br><span style="font-size:12px">${a.desc}</span>`;
+        t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3800);
+      }
+    }
+    function openAchievements() {
+      document.getElementById('achCountHud').textContent = `${unlockedAch.length}/${ACHIEVEMENTS.length}`;
+      document.getElementById('achListContainer').innerHTML = ACHIEVEMENTS.map(a => {
+        const ok = unlockedAch.includes(a.id);
+        return `<div class="ach-item ${ok ? 'unlocked' : ''}"><b>${ok ? '✅' : '🔒'} ${a.title}</b><br>${a.desc}</div>`;
+      }).join('');
+      document.getElementById('achModal').style.display = 'flex';
+    }
+    const myCode = 'TR' + Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('myRoomCode').textContent = myCode;
+    let peer = null, conns = [], remotePlayers = {};
+
+    function initPeer() {
+      if (peer || typeof Peer === 'undefined') return;
+      try {
+        peer = new Peer(myCode);
+        peer.on('connection', c => {
+          if (conns.length >= 4) { c.close(); return; } // Максимум 5 игроков (хост + 4 друга)
+          conns.push(c);
+          setupConn(c);
+          updateMpMenuStatus();
+        });
+      } catch (e) {}
+    }
+    function updateMpMenuStatus() {
+      const totalHumans = 1 + conns.length;
+      document.getElementById('mpLog').textContent = `✅ В комнате игроков: ${totalHumans} из 5 (остальные места займут NPC).`;
+      document.getElementById('mpStatusMenu').textContent = `🌐 Сеть: ${totalHumans} игр. + ${10 - totalHumans} NPC`;
+    }
+    function openMultiplayer() { initPeer(); document.getElementById('mpModal').style.display = 'flex'; }
+    function copyShareLink() {
+      const baseUrl = window.location.href.split('?')[0];
+      const text = `Заходи в «Поезд-призрак 2D»!\nСсылка: ${baseUrl}\nКод комнаты: ${myCode}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      document.getElementById('mpLog').textContent = '📋 Ссылка и код скопированы в буфер!';
+    }
+    function connectToFriend() {
+      initPeer();
+      const targetCode = document.getElementById('friendCodeInput').value.trim().toUpperCase();
+      if (!targetCode || !peer) return;
+      document.getElementById('mpLog').textContent = '⏳ Подключение...';
+      const c = peer.connect(targetCode);
+      conns.push(c);
+      setupConn(c);
+    }
+    function setupConn(c) {
+      c.on('open', () => updateMpMenuStatus());
+      c.on('data', data => {
+        if (data.type === 'pos') remotePlayers[data.id] = data;
+        else if (data.type === 'sabotage' && sabotageTimer <= 0) triggerSabotage(true);
+        else if (data.type === 'stopSab' && sabotageTimer > 0) stopSabotage(true);
+      });
+    }
+    function broadcastNet(msg) {
+      conns.forEach(c => { if (c && c.open) c.send(msg); });
+    }
+    let selectedMap = 'train';
+    function selectMap(type) {
+      selectedMap = type; playSFX('menu');
+      ['train', 'metro', 'tram', 'bunker'].forEach(m => document.getElementById('btn_' + m).classList.toggle('active', m === type));
+    }
+
+    const CAR_Y = 110, CAR_H = 360;
+    const TREE_X = 1560, TREE_Y = 290;
+
+    const MAPS = {
+      train: {
+        title: '🚂 Экспресс «Транссиб-1924»', bg: '#060b14',
+        cars: [
+          { id: 'loco', name: 'Главный паровоз', x: 0, w: 520, color: '#292524' },
+          { id: 'cargo', name: 'Багажный отсек', x: 570, w: 600, color: '#451a03' },
+          { id: 'dining', name: 'Вагон-ресторан (Ёлка)', x: 1220, w: 680, color: '#4c0519' },
+          { id: 'coupe', name: 'Спальные купе', x: 1950, w: 660, color: '#1e293b' },
+          { id: 'library', name: 'Салон-библиотека', x: 2660, w: 620, color: '#27272a' },
+          { id: 'post', name: 'Почтовый вагон', x: 3330, w: 540, color: '#172554' }
+        ]
+      },
+      metro: {
+        title: '🚇 Ночной «Метро-Экспресс»', bg: '#08090f',
+        cars: [
+          { id: 'mcab', name: 'Головная кабина', x: 0, w: 480, color: '#0f172a' },
+          { id: 'mv1', name: 'Вагон №1 (Синий)', x: 530, w: 640, color: '#1e3a8a' },
+          { id: 'mv2', name: 'Вагон №2 (Ёлка)', x: 1220, w: 680, color: '#1e1b4b' },
+          { id: 'mv3', name: 'Вагон №3 (Переход)', x: 1950, w: 640, color: '#172554' },
+          { id: 'mv4', name: 'Вагон №4 (Секрет)', x: 2640, w: 640, color: '#18181b' },
+          { id: 'mtail', name: 'Хвостовой пульт', x: 3330, w: 540, color: '#0f172a' }
+        ]
+      },
+      tram: {
+        title: '🚋 Призрачный Ночной Трамвай', bg: '#0d0907',
+        cars: [
+          { id: 'tcab', name: 'Пульт вожатого', x: 0, w: 460, color: '#78350f' },
+          { id: 'tv1', name: 'Передний салон', x: 510, w: 660, color: '#92400e' },
+          { id: 'tv2', name: 'Праздничный зал (Ёлка)', x: 1220, w: 680, color: '#451a03' },
+          { id: 'tv3', name: 'Средний салон', x: 1950, w: 660, color: '#713f12' },
+          { id: 'tv4', name: 'Смотровая площадка', x: 2660, w: 620, color: '#3f2e21' },
+          { id: 'ttail', name: 'Кабина кондуктора', x: 3330, w: 540, color: '#1c1917' }
+        ]
+      },
+      bunker: {
+        title: '🔬 Подземный Бункер-Экспресс', bg: '#030806',
+        cars: [
+          { id: 'bcab', name: 'Ядерный реактор', x: 0, w: 520, color: '#064e3b' },
+          { id: 'bv1', name: 'Крио-капсулы', x: 570, w: 600, color: '#0f172a' },
+          { id: 'bv2', name: 'Био-зал (Ёлка)', x: 1220, w: 680, color: '#14532d' },
+          { id: 'bv3', name: 'Серверный центр', x: 1950, w: 660, color: '#1e293b' },
+          { id: 'bv4', name: 'Карантин-блок', x: 2660, w: 620, color: '#3f3f46' },
+          { id: 'btail', name: 'Шлюз эвакуации', x: 3330, w: 540, color: '#065f46' }
+        ]
+      }
+    };
+    let CARS = MAPS.train.cars;
+    const ROLES = [
+      { id: 'stalker', name: '🎒 Сталкер', color: '#38bdf8', desc: 'Мирный житель. Способность «Рывок» раз в 15 секунд!' },
+      { id: 'engineer', name: '🛠️ Инженер', color: '#4ade80', desc: 'Чинит генераторы за 2 сек., а саботаж за 3 сек.!' },
+      { id: 'sheriff', name: '🤠 Шериф', color: '#facc15', desc: 'Проверяет удостоверения и может застрелить убийцу.' },
+      { id: 'killer', name: '🗡️ Фантом', color: '#ef4444', desc: 'Убийца! КД атаки 10 сек., саботаж раз в 30 сек.' }
+    ];
+
+    let player = { id: myCode, x: 1550, y: 290, angle: 0, color: '#38bdf8', name: savedNick, avatar: savedAvatar, role: 'stalker' };
+    let bots = [], bodies = [], tasks = [];
+    let gameStarted = false, gameOver = false, meetingOpen = false;
+    let sabotageTimer = 0, sabotageCooldown = 0, dashCooldown = 0, dashActive = 0;
+    let activeTask = null, taskTimer = 0, killCooldown = 0;
+    let fixingSabotage = false, sabFixTimer = 0, killsThisRound = 0, tasksThisRound = 0;
+
+    function startRoleRoll() {
+      initAudio();
+      saveProfile();
+      player.name = savedNick;
+      player.avatar = savedAvatar;
+      document.getElementById('mainMenu').style.display = 'none';
+      document.getElementById('roleRoulette').style.display = 'flex';
+      let ticks = 0;
+      const box = document.getElementById('rouletteText');
+      const roll = setInterval(() => {
+        const r = ROLES[ticks % ROLES.length];
+        box.textContent = r.name; box.style.color = r.color; box.style.borderColor = r.color;
+        ticks++;
+        if (ticks > 16) {
+          clearInterval(roll);
+          const chosen = ROLES[Math.floor(Math.random() * ROLES.length)];
+          player.role = chosen.id;
+          box.textContent = chosen.name; box.style.color = chosen.color; box.style.borderColor = chosen.color;
+          document.getElementById('roleDesc').textContent = chosen.desc;
+          document.getElementById('enterGameBtn').style.display = 'block';
+        }
+      }, 110);
+    }
+
+    function launchWorld() {
+      document.getElementById('roleRoulette').style.display = 'none';
+      CARS = MAPS[selectedMap].cars;
+      document.getElementById('hudTitle').textContent = MAPS[selectedMap].title;
+      updateCoinsUI();
+      const rObj = ROLES.find(r => r.id === player.role);
+      document.getElementById('roleBadge').innerHTML = `Роль: <b style="color:${rObj.color}">${rObj.name}</b>`;
+
+      if (player.role === 'stalker') document.getElementById('btnDash').style.display = 'inline-block';
+      if (player.role === 'sheriff') {
+        document.getElementById('btnCheckId').style.display = 'inline-block';
+        document.getElementById('btnKill').style.display = 'inline-block';
+        document.getElementById('btnKill').textContent = '🔫 Выстрел [X]';
+      }
+      if (player.role === 'killer') {
+        document.getElementById('btnKill').style.display = 'inline-block';
+        document.getElementById('btnSabotage').style.display = 'inline-block';
+        document.getElementById('btnAction').textContent = '🚨 Починка саб. [F]';
+      }
+
+      // 12 заданий по всем 6 большим вагонам
+      tasks = [
+        { x: 180, y: 180, label: 'Генератор №1', done: false }, { x: 380, y: 400, label: 'Клапан котла №2', done: false },
+        { x: 700, y: 180, label: 'Узел питания №3', done: false }, { x: 1020, y: 400, label: 'Грузовой щит №4', done: false },
+        { x: 1350, y: 180, label: 'Термостат зала №5', done: false }, { x: 1760, y: 400, label: 'Проводка №6', done: false },
+        { x: 2100, y: 180, label: 'Стабилизатор №7', done: false }, { x: 2450, y: 400, label: 'Реле купе №8', done: false },
+        { x: 2800, y: 180, label: 'Архивный пульт №9', done: false }, { x: 3120, y: 400, label: 'Антенна связи №10', done: false },
+        { x: 3450, y: 180, label: 'Почтовый реле №11', done: false }, { x: 3720, y: 400, label: 'Хвостовой контур №12', done: false }
+      ];
+
+      // 10 выживших всего (игрок + друзья в сети + одетые NPC)
+      const NPC_POOL = [
+        { name: 'Граф Орлов', color: '#ef4444', num: '№4812', outfit: 'scarf' },
+        { name: 'Мадам Клер', color: '#22c55e', num: '№1904', outfit: 'hat' },
+        { name: 'Инженер Пётр', color: '#eab308', num: '№7731', outfit: 'vest' },
+        { name: 'Доктор Вейс', color: '#a855f7', num: '№5520', outfit: 'scarf' },
+        { name: 'Почтальон Ян', color: '#ec4899', num: '№3098', outfit: 'hat' },
+        { name: 'Капитан Глеб', color: '#14b8a6', num: '№6411', outfit: 'vest' },
+        { name: 'Агент Нина', color: '#f97316', num: '№8255', outfit: 'scarf' },
+        { name: 'Барон Штерн', color: '#6366f1', num: '№9102', outfit: 'hat' },
+        { name: 'Леди Софи', color: '#f43f5e', num: '№2640', outfit: 'vest' }
+      ];
+      const neededNpcs = Math.max(0, 9 - conns.length);
+      const activeNpcs = NPC_POOL.slice(0, neededNpcs);
+      const killerBotIdx = player.role === 'killer' ? -1 : Math.floor(Math.random() * activeNpcs.length);
+
+      bots = activeNpcs.map((d, i) => ({
+        id: i, name: d.name, color: d.color, outfit: d.outfit, avatar: 'face', angle: 0,
+        x: 400 + i * 360, y: 290, tx: 1550, ty: 290,
+        alive: true, isKiller: i === killerBotIdx,
+        idNum: i === killerBotIdx ? '№000-ОШИБКА (размыта печать)' : d.num,
+        idValid: i !== killerBotIdx, cooldown: 10, workTimer: 0
+      }));
+      gameStarted = true;
+    }
+    const keys = {};
+    let joyVec = { x: 0, y: 0 };
+    const joyZone = document.getElementById('joyZone'), joyStick = document.getElementById('joyStick');
+    function handleJoy(e) {
+      e.preventDefault();
+      const touch = e.touches ? e.touches[0] : e, rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      let dx = touch.clientX - cx, dy = touch.clientY - cy;
+      const dist = Math.hypot(dx, dy), max = 38;
+      if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
+      joyStick.style.left = (33 + dx) + 'px'; joyStick.style.top = (33 + dy) + 'px';
+      joyVec.x = dx / max; joyVec.y = dy / max;
+    }
+    function resetJoy() { joyVec = { x: 0, y: 0 }; joyStick.style.left = '33px'; joyStick.style.top = '33px'; }
+    joyZone.addEventListener('touchstart', handleJoy);
+    joyZone.addEventListener('touchmove', handleJoy);
+    joyZone.addEventListener('touchend', resetJoy);
+
+    window.addEventListener('keydown', e => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      keys[e.code] = true;
+      if (!gameStarted) return;
+      if (e.code === 'KeyF') interact();
+      if (e.code === 'KeyC') checkIdentity();
+      if (e.code === 'KeyX') actionEliminate();
+      if (e.code === 'KeyV') triggerSabotage();
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') useDash();
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    function useDash() {
+      if (player.role !== 'stalker' || dashCooldown > 0) return;
+      dashCooldown = 15;
+      dashActive = 1.6;
+      playSFX('dash');
+    }
+    function triggerSabotage(fromNet = false) {
+      if (sabotageTimer > 0 || (!fromNet && sabotageCooldown > 0)) return;
+      sabotageTimer = 30;
+      if (!fromNet) {
+        sabotageCooldown = 30;
+        broadcastNet({ type: 'sabotage' });
+      }
+      alarmTimer = setInterval(() => { if (sabotageTimer > 0 && !meetingOpen && !gameOver) playSFX('siren'); }, 450);
+    }
+
+    function stopSabotage(fromNet = false) {
+      sabotageTimer = 0; clearInterval(alarmTimer);
+      document.getElementById('sabotageText').textContent = '';
+      if (!fromNet) broadcastNet({ type: 'stopSab' });
+    }
+
+    function checkIdentity() {
+      if (player.role !== 'sheriff') return;
+      const target = bots.find(b => b.alive && Math.hypot(b.x - player.x, b.y - player.y) < 85);
+      if (!target) return;
+      document.getElementById('idCardModal').style.display = 'flex';
+      document.getElementById('idDocContent').innerHTML = `
+        <h3 style="margin:0 0 8px;border-bottom:2px solid #78350f">🪪 УДОСТОВЕРЕНИЕ ПАССАЖИРА</h3>
+        <p><b>Имя:</b> ${target.name}</p>
+        <p><b>Номер билета:</b> ${target.idNum}</p>
+        <p><b>Состояние печати:</b> ${target.idValid ? '✅ Чёткая гербовая печать' : '⚠️ Подозрительная размытая клякса!'}</p>`;
+    }
+
+    function actionEliminate() {
+      if (killCooldown > 0) return;
+      const target = bots.find(b => b.alive && Math.hypot(b.x - player.x, b.y - player.y) < 70);
+      if (!target) return;
+      killCooldown = 10;
+      playSFX('kill');
+      if (player.role === 'killer') {
+        target.alive = false;
+        killsThisRound++;
+        addCoins(3);
+        unlockAch('first_kill');
+        if (killsThisRound >= 3) unlockAch('triple_kill');
+        bodies.push({ x: target.x, y: target.y, color: target.color, name: target.name, killerInitial: player.name[0].toUpperCase(), inspected: false });
+        if (bots.filter(b => b.alive).length <= 1) {
+          addCoins(5);
+          unlockAch('sweet_win');
+          endGame(true, '😈 Сладкая победа! Вы устранили пассажиров (+5 монет)!');
+        }
+      } else if (player.role === 'sheriff') {
+        if (target.isKiller) {
+          target.alive = false;
+          addCoins(3);
+          unlockAch('sheriff_ace');
+          endGame(true, `🤠 Меткий выстрел! Шериф нейтрализовал убийцу (${target.name}) (+3 монеты)!`);
+        } else {
+          addCoins(-2);
+          unlockAch('wrong_shot');
+          endGame(false, `🤦 Не тот! Вы выстрелили в невиновного (${target.name}) (-2 монеты)!`);
+        }
+      }
+    }
+    function isInsideTrain(nx, ny) {
+      for (let i = 0; i < CARS.length; i++) {
+        const c = CARS[i];
+        if (nx >= c.x + 18 && nx <= c.x + c.w - 18 && ny >= CAR_Y + 18 && ny <= CAR_Y + CAR_H - 18) return true;
+        if (i < CARS.length - 1) {
+          const next = CARS[i + 1];
+          if (nx >= c.x + c.w - 18 && nx <= next.x + 18 && ny >= CAR_Y + 125 && ny <= CAR_Y + CAR_H - 125) return true;
+        }
+      }
+      return false;
+    }
+
+    function completeOneTask(t, byPlayer = false) {
+      if (t.done) return;
+      t.done = true; playSFX('task');
+      if (byPlayer && player.role !== 'killer') {
+        addCoins(2);
+        tasksThisRound++;
+        unlockAch('first_task');
+        if (tasksThisRound >= 5) unlockAch('task_master');
+      }
+      const doneCnt = tasks.filter(x => x.done).length;
+      document.getElementById('taskBar').style.width = `${(doneCnt / tasks.length) * 100}%`;
+      document.getElementById('statusText').textContent = `Задания: ${doneCnt} из ${tasks.length} | 🪙 ${coins}`;
+      if (doneCnt === tasks.length) {
+        if (player.role === 'killer') {
+          unlockAch('bitter_loss');
+          endGame(false, '🥀 Горький проигрыш! Пассажиры успели починить все 12 генераторов!');
+        } else {
+          addCoins(5);
+          unlockAch('crew_win');
+          endGame(true, '🏆 Все 12 генераторов восстановлены! Победа (+5 монет)!');
+        }
+      }
+    }
+    function update(dt) {
+      if (!gameStarted || gameOver || meetingOpen) return;
+
+      if (killCooldown > 0) {
+        killCooldown = Math.max(0, killCooldown - dt);
+        const btn = document.getElementById('btnKill');
+        if (player.role === 'killer') btn.textContent = killCooldown > 0 ? `⏳ КД: ${Math.ceil(killCooldown)}с` : '🗡️ Устранить [X]';
+      }
+      if (sabotageCooldown > 0) {
+        sabotageCooldown = Math.max(0, sabotageCooldown - dt);
+        const sBtn = document.getElementById('btnSabotage');
+        sBtn.textContent = sabotageCooldown > 0 ? `⏳ Саб: ${Math.ceil(sabotageCooldown)}с` : '🚨 Саботаж [V]';
+      }
+      if (dashCooldown > 0) {
+        dashCooldown = Math.max(0, dashCooldown - dt);
+        const dBtn = document.getElementById('btnDash');
+        dBtn.textContent = dashCooldown > 0 ? `⏳ Рывок: ${Math.ceil(dashCooldown)}с` : '⚡ Рывок [Shift]';
+      }
+      if (dashActive > 0) dashActive = Math.max(0, dashActive - dt);
+
+      if (sabotageTimer > 0) {
+        sabotageTimer -= dt;
+        document.getElementById('sabotageText').textContent = `🚨 АВАРИЯ В ГЛАВНОМ ВАГОНЕ! Осталось: ${Math.ceil(sabotageTimer)} сек.`;
+        if (sabotageTimer <= 0) {
+          stopSabotage();
+          if (player.role === 'killer') { addCoins(5); unlockAch('sweet_win'); endGame(true, '😈 Сладкая победа! Саботаж уничтожил состав (+5 монет)!'); }
+          else endGame(false, '💥 Время вышло! Саботаж уничтожил состав!');
+          return;
+        }
+      }
+
+      if (selectedMap === 'metro' && Math.hypot(3120 - player.x, 200 - player.y) < 60) unlockAch('metro_egg');
+
+      let dx = joyVec.x, dy = joyVec.y;
+      if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+
+      if (Math.hypot(dx, dy) > 0.1) {
+        const len = Math.hypot(dx, dy);
+        if (len > 1) { dx /= len; dy /= len; }
+        player.angle = Math.atan2(dy, dx);
+        const baseSpd = boughtItems.includes('boots') ? 320 : 265;
+        const speed = (dashActive > 0 ? baseSpd * 1.75 : baseSpd) * dt;
+        if (isInsideTrain(player.x + dx * speed, player.y)) player.x += dx * speed;
+        if (isInsideTrain(player.x, player.y + dy * speed)) player.y += dy * speed;
+        if (activeTask && Math.hypot(activeTask.x - player.x, activeTask.y - player.y) > 85) {
+          activeTask = null; document.getElementById('taskProgressBox').style.display = 'none';
+        }
+        if (fixingSabotage && Math.hypot(140 - player.x, 290 - player.y) > 95) {
+          fixingSabotage = false; document.getElementById('taskProgressBox').style.display = 'none';
+        }
+      }
+
+      broadcastNet({ type: 'pos', id: myCode, x: player.x, y: player.y, angle: player.angle, color: '#06b6d4', name: player.name, avatar: player.avatar });
+      if (activeTask) {
+        taskTimer -= dt;
+        const totalReq = player.role === 'engineer' ? 2.0 : 5.0;
+        document.getElementById('taskProgFill').style.width = Math.min(100, ((totalReq - taskTimer) / totalReq) * 100) + '%';
+        document.getElementById('taskProgSec').textContent = `Осталось: ${Math.max(0, taskTimer).toFixed(1)} сек.`;
+        if (taskTimer <= 0) {
+          const finished = activeTask; activeTask = null;
+          document.getElementById('taskProgressBox').style.display = 'none';
+          completeOneTask(finished, true);
+        }
+      }
+
+      if (fixingSabotage) {
+        sabFixTimer -= dt;
+        const totalSabReq = player.role === 'engineer' ? 3.0 : 6.0;
+        document.getElementById('taskProgFill').style.width = Math.min(100, ((totalSabReq - sabFixTimer) / totalSabReq) * 100) + '%';
+        document.getElementById('taskProgSec').textContent = `Починка аварии: ${Math.max(0, sabFixTimer).toFixed(1)} сек.`;
+        if (sabFixTimer <= 0) {
+          fixingSabotage = false;
+          document.getElementById('taskProgressBox').style.display = 'none';
+          stopSabotage(); playSFX('task'); unlockAch('sab_hero');
+        }
+      }
+
+      bots.forEach(b => {
+        if (!b.alive) return;
+        if (!b.isKiller && sabotageTimer > 0) {
+          b.tx = 140; b.ty = 290;
+          if (Math.hypot(140 - b.x, 290 - b.y) < 50) {
+            b.workTimer += dt;
+            if (b.workTimer >= 4.5) { b.workTimer = 0; stopSabotage(); playSFX('task'); }
+          }
+        } else if (!b.isKiller) {
+          const spottedBody = bodies.find(bd => Math.hypot(bd.x - b.x, bd.y - b.y) < 90);
+          if (spottedBody) {
+            b.tx = TREE_X; b.ty = TREE_Y;
+            if (Math.hypot(TREE_X - b.x, TREE_Y - b.y) < 60 && !meetingOpen) {
+              openTreeMeeting(`${b.name} заметил улику (${spottedBody.name}) и созвал собрание у ёлки!`);
+            }
+          } else {
+            const openTask = tasks.find(t => !t.done);
+            if (openTask && Math.random() < 0.025) { b.tx = openTask.x; b.ty = openTask.y; }
+            const nearT = tasks.find(t => !t.done && Math.hypot(t.x - b.x, t.y - b.y) < 42);
+            if (nearT) {
+              b.workTimer += dt;
+              if (b.workTimer >= 5.0) { b.workTimer = 0; completeOneTask(nearT, false); }
+            } else if (Math.hypot(b.tx - b.x, b.ty - b.y) < 30 || Math.random() < 0.012) {
+              const targetCar = CARS[Math.floor(Math.random() * CARS.length)];
+              b.tx = targetCar.x + targetCar.w / 2; b.ty = CAR_Y + 70 + Math.random() * 210;
+            }
+          }
+        } else {
+          if (Math.hypot(b.tx - b.x, b.ty - b.y) < 30 || Math.random() < 0.012) {
+            const targetCar = CARS[Math.floor(Math.random() * CARS.length)];
+            b.tx = targetCar.x + targetCar.w / 2; b.ty = CAR_Y + 70 + Math.random() * 210;
+          }
+        }
+
+        const ang = Math.atan2(b.ty - b.y, b.tx - b.x); b.angle = ang;
+        const vx = Math.cos(ang) * 155 * dt, vy = Math.sin(ang) * 155 * dt;
+        if (isInsideTrain(b.x + vx, b.y)) b.x += vx;
+        if (isInsideTrain(b.x, b.y + vy)) b.y += vy;
+
+        if (b.isKiller) {
+          b.cooldown -= dt;
+          if (b.cooldown <= 0) {
+            const victim = bots.find(v => v.alive && !v.isKiller && Math.hypot(v.x - b.x, v.y - b.y) < 50);
+            if (victim && Math.hypot(player.x - b.x, player.y - b.y) > 330) {
+              victim.alive = false; playSFX('kill');
+              bodies.push({ x: victim.x, y: victim.y, color: victim.color, name: victim.name, killerInitial: b.name[0].toUpperCase(), inspected: false });
+              b.cooldown = 10;
+            } else if (Math.hypot(player.x - b.x, player.y - b.y) < 44) {
+              playSFX('kill'); endGame(false, `💀 Вас устранил убийца (${b.name})!`);
+            } else if (Math.random() < 0.005 && sabotageTimer <= 0 && sabotageCooldown <= 0) {
+              triggerSabotage(); b.cooldown = 12;
+            }
+          }
+        }
+      });
+      const nearTask = player.role !== 'killer' ? tasks.find(t => !t.done && Math.hypot(t.x - player.x, t.y - player.y) < 70) : null;
+      const nearBody = bodies.find(bd => Math.hypot(bd.x - player.x, bd.y - player.y) < 80);
+      const nearSab = sabotageTimer > 0 && Math.hypot(140 - player.x, 290 - player.y) < 90;
+      const nearTree = Math.hypot(TREE_X - player.x, TREE_Y - player.y) < 85;
+
+      const pr = document.getElementById('prompt');
+      if (nearBody) { pr.style.display = 'block'; pr.textContent = `🔍 Осмотреть улику (${nearBody.name}) [F] — затем беги к Ёлке!`; }
+      else if (nearSab && !fixingSabotage) { pr.style.display = 'block'; pr.textContent = `🚨 Чинить аварию (${player.role === 'engineer' ? '3 сек.' : '6 сек.'}) [F]`; }
+      else if (nearTree) { pr.style.display = 'block'; pr.textContent = '🎄 Созвать голосование у Ёлки [F]'; }
+      else if (nearTask && !activeTask) { pr.style.display = 'block'; pr.textContent = `⚡ Запустить: ${nearTask.label} [F]`; }
+      else pr.style.display = 'none';
+    }
+
+    function interact() {
+      const nearBody = bodies.find(bd => Math.hypot(bd.x - player.x, bd.y - player.y) < 80);
+      if (nearBody) {
+        nearBody.inspected = true;
+        unlockAch('clue_finder');
+        const t = document.getElementById('toast');
+        t.innerHTML = `🔍 УЛИКА ОСМОТРЕНА (${nearBody.name})<br><span style="font-size:13px;color:#fff">Найдена зацепка: имя убийцы начинается на букву «<b>${nearBody.killerInitial}</b>»! Бегите к Ёлке!</span>`;
+        t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 4500);
+        return;
+      }
+
+      if (sabotageTimer > 0 && Math.hypot(140 - player.x, 290 - player.y) < 90 && !fixingSabotage) {
+        fixingSabotage = true;
+        sabFixTimer = player.role === 'engineer' ? 3.0 : 6.0;
+        document.getElementById('taskProgTitle').textContent = `Устранение саботажа (${player.role === 'engineer' ? 'Инженер: 3 сек.' : '6 сек.'})`;
+        document.getElementById('taskProgressBox').style.display = 'block';
+        return;
+      }
+
+      if (Math.hypot(TREE_X - player.x, TREE_Y - player.y) < 85) {
+        openTreeMeeting('Сбор экипажа у новогодней ёлки! Обсудите улики и проголосуйте.');
+        return;
+      }
+
+      if (player.role === 'killer') return;
+      const t = tasks.find(t => !t.done && Math.hypot(t.x - player.x, t.y - player.y) < 70);
+      if (t && !activeTask) {
+        activeTask = t;
+        taskTimer = player.role === 'engineer' ? 2.0 : 5.0;
+        document.getElementById('taskProgTitle').textContent = `${t.label} (${player.role === 'engineer' ? 'Инженер: 2 сек.' : '5 сек.'})`;
+        document.getElementById('taskProgressBox').style.display = 'block';
+      }
+    }
+    function openTreeMeeting(reasonText) {
+      if (meetingOpen || gameOver) return;
+      meetingOpen = true; activeTask = null; fixingSabotage = false;
+      document.getElementById('taskProgressBox').style.display = 'none';
+      unlockAch('tree_vote');
+
+      const inspectedClues = bodies.filter(b => b.inspected);
+      const clueHint = inspectedClues.length > 0
+        ? `<br><span style="color:#fbbf24">📌 Известная улика: имя убийцы начинается на букву «${inspectedClues[0].killerInitial}».</span>`
+        : '';
+      bodies = [];
+
+      document.getElementById('modal').style.display = 'flex';
+      document.getElementById('modalTitle').textContent = '🎄 Собрание у новогодней ёлки';
+      document.getElementById('modalDesc').innerHTML = reasonText + clueHint;
+
+      const grid = document.getElementById('voteGrid'); grid.innerHTML = '';
+      bots.forEach(b => {
+        const card = document.createElement('div');
+        card.className = `vote-card ${!b.alive ? 'dead' : ''}`;
+        card.innerHTML = `<div style="color:${b.color};font-size:20px">👤</div><div>${b.name}</div><div style="font-size:11px;color:#94a3b8">${b.alive ? 'Выживший' : 'Выбыл'}</div>`;
+        card.onclick = () => castVote(b.id);
+        grid.appendChild(card);
+      });
+    }
+
+    function castVote(id) {
+      meetingOpen = false;
+      document.getElementById('modal').style.display = 'none';
+      if (id === -1) return;
+      const target = bots.find(b => b.id === id);
+      if (target) {
+        target.alive = false;
+        if (target.isKiller) {
+          addCoins(5);
+          unlockAch('crew_win');
+          endGame(true, `🎉 ${target.name} действительно был убийцей! Победа (+5 монет)!`);
+        } else {
+          const aliveCount = bots.filter(b => b.alive && !b.isKiller).length;
+          if (aliveCount <= 1) endGame(false, `Вы высадили невиновного (${target.name}). Убийца захватил состав!`);
+          else document.getElementById('statusText').textContent = `${target.name} высажен у ёлки... он был невиновен!`;
+        }
+      }
+    }
+
+    function endGame(win, msg) {
+      gameOver = true; stopSabotage();
+      if (!win && player.role === 'killer') unlockAch('bitter_loss');
+      document.getElementById('modal').style.display = 'flex';
+      document.getElementById('modalTitle').textContent = win ? '🏆 ПОБЕДА!' : '💀 ПОРАЖЕНИЕ';
+      document.getElementById('modalDesc').textContent = msg;
+      document.getElementById('voteGrid').innerHTML = '';
+      const btn = document.getElementById('skipBtn');
+      btn.textContent = '🔄 В главное меню';
+      btn.onclick = () => location.reload();
+    }
+    let snowflakes = Array.from({ length: 120 }, () => ({
+      x: Math.random() * 4100, y: Math.random() * 750,
+      r: 2 + Math.random() * 3.5, vx: 3 + Math.random() * 4, vy: 1 + Math.random() * 2
+    }));
+
+    function drawSnowflake(x, y, r) {
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.78)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y); ctx.lineTo(x + r, y);
+      ctx.moveTo(x, y - r); ctx.lineTo(x, y + r);
+      ctx.moveTo(x - r * 0.7, y - r * 0.7); ctx.lineTo(x + r * 0.7, y + r * 0.7);
+      ctx.moveTo(x + r * 0.7, y - r * 0.7); ctx.lineTo(x - r * 0.7, y + r * 0.7);
+      ctx.stroke();
+    }
+
+    function drawChristmasTree(x, y) {
+      ctx.fillStyle = '#78350f'; ctx.fillRect(x - 7, y + 24, 14, 16);
+      [[32, 24], [25, 6], [17, -12]].forEach(([w, ty]) => {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.moveTo(x, y + ty - 22); ctx.lineTo(x - w, y + ty); ctx.lineTo(x + w, y + ty); ctx.closePath(); ctx.fill();
+      });
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(x, y - 36, 7, 0, Math.PI * 2); ctx.fill();
+      const blink = Math.floor(performance.now() / 300) % 2 === 0;
+      [[x - 12, y + 15, '#ef4444'], [x + 13, y + 13, '#38bdf8'], [x - 7, y - 2, '#facc15'], [x + 8, y - 4, '#e879f9']].forEach(([bx, by, col]) => {
+        ctx.fillStyle = blink ? col : '#fff';
+        ctx.beginPath(); ctx.arc(bx, by, 4, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = '#fde68a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🎄 ГОЛОСОВАНИЕ [F]', x, y + 52);
+    }
+
+    function drawDecor(c, index) {
+      if (selectedMap === 'train') {
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.25)';
+        ctx.fillRect(c.x + 20, CAR_Y + 145, c.w - 40, 70);
+        if (c.id === 'loco') {
+          ctx.fillStyle = '#1c1917'; ctx.fillRect(c.x + 30, CAR_Y + 120, 85, 120);
+          ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(c.x + 72, CAR_Y + 180, 26, 0, Math.PI * 2); ctx.fill();
+        } else if (c.id === 'cargo') {
+          [[620, 150], [720, 150], [980, 150], [640, 380], [960, 380]].forEach(([bx, by]) => {
+            ctx.fillStyle = '#78350f'; ctx.fillRect(bx, by, 64, 64);
+            ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, 64, 64);
+          });
+        } else if (c.id === 'dining') {
+          [1320, 1780].forEach(tx => [CAR_Y + 60, CAR_Y + 300].forEach(ty => {
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(tx, ty, 26, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(tx, ty, 6, 0, Math.PI * 2); ctx.fill();
+          }));
+        } else {
+          [c.x + 80, c.x + 300, c.x + 480].forEach(sx => {
+            ctx.fillStyle = '#7f1d1d';
+            ctx.fillRect(sx, CAR_Y + 25, 110, 36); ctx.fillRect(sx, CAR_Y + 299, 110, 36);
+          });
+        }
+      } else if (selectedMap === 'metro') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.fillRect(c.x + 20, CAR_Y + 145, c.w - 40, 70);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(c.x + 50, CAR_Y + 20, c.w - 100, 32);
+        ctx.fillRect(c.x + 50, CAR_Y + 308, c.w - 100, 32);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(c.x + 60, CAR_Y + 100); ctx.lineTo(c.x + c.w - 60, CAR_Y + 100); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(c.x + 60, CAR_Y + 260); ctx.lineTo(c.x + c.w - 60, CAR_Y + 260); ctx.stroke();
+        if (c.id === 'mv4') {
+          ctx.fillStyle = '#a855f7'; ctx.fillRect(3105, 188, 34, 24);
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.strokeRect(3105, 188, 34, 24);
+          ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('🔮 ?', 3112, 182);
+        }
+      } else if (selectedMap === 'tram') {
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.2)';
+        ctx.fillRect(c.x + 20, CAR_Y + 150, c.w - 40, 60);
+        for (let sx = c.x + 60; sx < c.x + c.w - 80; sx += 95) {
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(sx, CAR_Y + 26, 55, 42); ctx.fillRect(sx, CAR_Y + 292, 55, 42);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+        ctx.fillRect(c.x + 20, CAR_Y + 145, c.w - 40, 70);
+        for (let sx = c.x + 70; sx < c.x + c.w - 110; sx += 140) {
+          ctx.fillStyle = '#065f46'; ctx.fillRect(sx, CAR_Y + 24, 85, 44);
+          ctx.fillStyle = '#34d399'; ctx.fillRect(sx + 12, CAR_Y + 34, 61, 24);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(sx, CAR_Y + 292, 85, 44);
+        }
+      }
+      if (index === 2) drawChristmasTree(TREE_X, TREE_Y);
+    }
+    function drawGenerator(x, y, done) {
+      ctx.fillStyle = done ? '#16a34a' : '#eab308';
+      ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(x - 11, y - 5, 6, 10); ctx.fillRect(x + 5, y - 5, 6, 10);
+      ctx.beginPath(); ctx.arc(x, y - 10, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawHuman(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      ctx.save();
+      ctx.rotate(p.angle);
+      ctx.fillStyle = '#f1c27d'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(8, -13, 13, 6, 3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(8, 7, 13, 6, 3); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+
+      if (p.outfit === 'scarf') {
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(-12, 4, 24, 5);
+      } else if (p.outfit === 'vest') {
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(-8, -8, 16, 16);
+      }
+
+      if (p.avatar === 'skull') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(0, -1, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-3.5, -2, 2.2, 0, Math.PI * 2); ctx.arc(3.5, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(-3, 4, 6, 2);
+      } else {
+        ctx.fillStyle = '#f1c27d';
+        ctx.beginPath(); ctx.arc(0, -1, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-3.5, -2, 1.8, 0, Math.PI * 2); ctx.arc(3.5, -2, 1.8, 0, Math.PI * 2); ctx.fill();
+
+        if (p.avatar === 'captain' || p.outfit === 'hat') {
+          ctx.fillStyle = p.avatar === 'captain' ? '#1e3a8a' : '#dc2626';
+          ctx.fillRect(-11, -13, 22, 6);
+          ctx.fillStyle = p.avatar === 'captain' ? '#facc15' : '#fff';
+          ctx.fillRect(-8, -11, 16, 2);
+        }
+      }
+
+      if (p === player && boughtItems.includes('crown')) {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.moveTo(-8, -14); ctx.lineTo(-5, -21); ctx.lineTo(0, -16); ctx.lineTo(5, -21); ctx.lineTo(8, -14); ctx.closePath(); ctx.fill();
+      }
+
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(p.name, 0, -24);
+      ctx.restore();
+    }
+    function drawBody(bd) {
+      ctx.save();
+      ctx.translate(bd.x, bd.y);
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.35)';
+      ctx.beginPath(); ctx.ellipse(0, 4, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f1c27d';
+      ctx.beginPath(); ctx.arc(-16, -6, 4, 0, Math.PI * 2); ctx.arc(16, 6, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = bd.color;
+      ctx.beginPath(); ctx.roundRect(-15, -9, 30, 18, 8); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = bd.inspected ? '#fde047' : '#fca5a5';
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(bd.inspected ? `📌 Буква «${bd.killerInitial}»` : `🔍 Улика (${bd.name})`, 0, -16);
+      ctx.restore();
+    }
+
+    function draw() {
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = MAPS[selectedMap].bg;
+      ctx.fillRect(0, 0, w, h);
+      const camX = w / 2 - player.x, camY = h / 2 - player.y;
+      ctx.save();
+      ctx.translate(camX, camY);
+
+      snowflakes.forEach(s => {
+        s.x -= s.vx; s.y += s.vy;
+        if (s.x < -100) s.x = 4050;
+        if (s.y > 750) s.y = 0;
+        drawSnowflake(s.x, s.y, s.r);
+      });
+
+      CARS.forEach((c, i) => {
+        if (i < CARS.length - 1) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(c.x + c.w - 12, CAR_Y + 125, 74, 110);
+        }
+        ctx.fillStyle = c.color; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(c.x, CAR_Y, c.w, CAR_H, 16); ctx.fill(); ctx.stroke();
+        drawDecor(c, i);
+
+        const lampX = c.x + c.w / 2, lampY = CAR_Y + CAR_H / 2;
+        const lightGrad = ctx.createRadialGradient(lampX, lampY, 25, lampX, lampY, c.w * 0.55);
+        lightGrad.addColorStop(0, 'rgba(254, 240, 138, 0.16)'); lightGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = lightGrad; ctx.fillRect(c.x, CAR_Y, c.w, CAR_H);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(c.name, c.x + 18, CAR_Y + 24);
+      });
+
+      tasks.forEach(t => drawGenerator(t.x, t.y, t.done));
+      if (sabotageTimer > 0) drawGenerator(140, 290, false);
+      bodies.forEach(bd => drawBody(bd));
+      bots.forEach(b => { if (b.alive) drawHuman(b); });
+      Object.values(remotePlayers).forEach(rp => drawHuman(rp));
+      drawHuman(player);
+      ctx.restore();
+
+      if (sabotageTimer > 0) {
+        const pulse = (Math.sin(performance.now() / 140) + 1) / 2;
+        ctx.fillStyle = `rgba(220, 38, 38, ${0.12 + pulse * 0.28})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      const scale = 0.072, mx = w - 3950 * scale - 14, my = 80;
+      CARS.forEach(c => {
+        ctx.fillStyle = sabotageTimer > 0 ? 'rgba(153, 27, 27, 0.85)' : 'rgba(30, 41, 59, 0.88)';
+        ctx.fillRect(mx + c.x * scale, my, c.w * scale, 24);
+        ctx.strokeStyle = '#94a3b8'; ctx.strokeRect(mx + c.x * scale, my, c.w * scale, 24);
+      });
+      tasks.forEach(t => { if (!t.done) { ctx.fillStyle = '#facc15'; ctx.fillRect(mx + t.x * scale - 2, my + 10, 4, 4); } });
+      if (boughtItems.includes('scanner')) {
+        bodies.forEach(bd => { ctx.fillStyle = '#ef4444'; ctx.fillRect(mx + bd.x * scale - 2, my + 10, 5, 5); });
+      }
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(mx + player.x * scale, my + 12, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now; update(dt); draw(); requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
